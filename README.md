@@ -37,7 +37,7 @@ bash run.sh
 
 It sets itself up, asks for your key once, and opens the game. The key stays in `.env`, which Git ignores. Open `http://localhost:8000/?levels=all` to start from any level.
 
-Dadi and the announcer have 151 lines. Each one is spoken the first time it is needed and then kept. To have them all ready before you play, run this once. It costs about ₹9.
+Dadi and the announcer have 151 lines, recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
 
 ```bash
 .venv/bin/python -m server.voice

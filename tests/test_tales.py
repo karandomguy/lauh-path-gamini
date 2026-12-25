@@ -7,7 +7,7 @@ from server.match import contains, plain_words
 from server.quiz import Quiz
 from server.saaras import Heard, Word
 from server.tale import tales
-from server.voice import SCRIPT
+from server.voice import READY, SCRIPT
 
 from .test_referee import FakeClient
 
@@ -35,6 +35,10 @@ def test_dadi_can_say_every_line_both_ways():
     assert lion.spoken(0, {"forest"}) == "एक घने forest में एक शेर सो रहा था।" == SCRIPT["lion-1-forest"][1]
     assert [w["text"] for w in lion.words(3)] == ["चूहा", "बोला", "माफ़ कीजिए", "महाराज", "छोड़", "दीजिए"]
     assert "tortoise-5-shade-sleep" in SCRIPT and "crow-7-hard_work" in SCRIPT
+
+
+def test_every_line_ships_with_the_game():
+    assert {file.stem for file in READY.glob("*.mp3")} == set(SCRIPT)
 
 
 def answers(tale: str, asked: dict[int, str], *said, client=None) -> list[tuple]:
