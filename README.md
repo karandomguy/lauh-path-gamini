@@ -37,17 +37,13 @@ It is also for people who are only starting. Every word shows how it sounds in E
 ## Sarvam is the game
 
 ```mermaid
-flowchart LR
-  D["Dadi tells a story<br/><b>Bulbul v4 Flash</b>"] --> E["An English word<br/>breaks the track"]
-  E --> Y["You say it in<br/>your language"]
-  Y --> S["Hears you live<br/><b>Saaras v4</b>"]
-  S --> L{"On our list?"}
-  L -- yes --> G["The track is mended"]
-  L -- no --> P{"Same meaning?<br/><b>Sarvam Prism</b>"}
-  P -- yes --> G
-  P -- no --> M{"What did you say?<br/><b>Sarvam 105B</b>"}
+flowchart TB
+  D["Dadi tells a story and slips in an English word<br/><b>Bulbul v4 Flash</b>"] --> Y["The track breaks, and you say the word in your language<br/>It is heard live by <b>Saaras v4</b>"]
+  Y --> P{"Not on our list?<br/><b>Sarvam Prism</b><br/>compares the meanings"}
+  P -- same --> G["The track is mended"]
+  P -- different --> M{"<b>Sarvam 105B</b><br/>says what the word<br/>does mean"}
   M -- "the right word, misheard" --> G
-  M -- "another word" --> T["“पेड़ means tree”<br/>Try again"]
+  M -- "another word" --> T["“पेड़ means tree. Try again!”"]
   T --> Y
 ```
 
