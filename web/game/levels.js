@@ -2,13 +2,13 @@
 export const LEVELS = [
   { tale: "crow", words: 3, pairs: 0, seconds: 10, letters: [0.35, 0.6, 0.85], first: "water", day: [0.04, 0.2] },
   { tale: "lion", words: 4, pairs: 0, seconds: 8, letters: [0.4, 0.75], day: [0.2, 0.4],
-    rule: ["ruleDouble", "The purest words score double."] },
+    rule: "The purest words score double." },
   { tale: "tortoise", words: 5, pairs: 1, seconds: 7, letters: [0.45], day: [0.4, 0.66],
-    rule: ["ruleTwo", "Now two words can come at once!"] },
+    rule: "Now two words can come at once!" },
   { tale: "khichdi", words: 6, pairs: 2, seconds: 6, letters: [0.6], day: [0.7, 0.98],
-    rule: ["ruleFaster", "The train is faster now!"] },
+    rule: "The train is faster now!" },
   { tale: "dadi", words: 7, pairs: 2, seconds: 5, letters: [], last: "train", day: [1, 1.36],
-    rule: ["ruleLetters", "No more letters to help you!"] },
+    rule: "No more letters to help you!" },
 ];
 // The last level: you tell the story. Your own English cracks the track, and silence costs a passenger too.
 export const YOURS = { seconds: 45, time: 6, letters: [0.5], silence: 2.4, day: [1.36, 2.1] };

@@ -8,7 +8,8 @@ export const make = (tag, className = "", ...inside) => {
   element.append(...inside);
   return element;
 };
-// English first, because most players are still learning to read the rest. Your own language is under it.
+// The few lines in the sky come in both languages, English first. Everywhere else the second language is only for
+// what you are here to learn: the words and the names of the stories.
 export const both = (own, english) => (own ? [english, make("small", "", own)] : [english]);
 // A word with its sound under it: पानी, paani
 export const withSound = (word) => (word ? [word, make("small", "sound", spelled(word, code))] : []);
@@ -56,7 +57,7 @@ export class Question {
 // ---------- the microphone ----------
 
 const said = () => $("ear").querySelector(".said");
-const TURNS = { listen: ["", `Listen to ${text.called.dadi}`], speak: [text.speak, `Say it in ${ENGLISH}!`], tap: [text.tap, `Tap the right ${ENGLISH} word!`] };
+const TURNS = { listen: `Listen to ${text.called.dadi}`, speak: `Say it in ${ENGLISH}!`, tap: `Tap the right ${ENGLISH} word!` };
 export const ear = {
   // "listen" while Dadi talks, "speak" or "tap" when it is your turn, or nothing
   turn(whose, hint) {
@@ -64,7 +65,7 @@ export const ear = {
     if (!whose || ($("ear").dataset.turn === whose && !hint)) return;
     $("ear").dataset.turn = whose;
     said().className = "said";
-    said().replaceChildren(...(hint ?? both(...TURNS[whose])));
+    said().replaceChildren(...(hint ?? [TURNS[whose]]));
   },
   level(x) {
     $("ear").style.setProperty("--level", x.toFixed(2));
@@ -76,7 +77,7 @@ export const ear = {
   },
   wrong(text) {
     said().className = "said wrong";
-    said().replaceChildren(make("s", "", text), ...both("", "Not that. Try again!"));
+    said().replaceChildren(make("s", "", text), "Not that. Try again!");
   },
   // The word you said leaves the microphone and flies to the track.
   fly(text, [x, y]) {
@@ -96,11 +97,11 @@ export function banner(own = "", english = "") {
 
 export function showCard({ number, title, english, task, rule }) {
   $("card").replaceChildren(
-    make("p", "number", ...both(`${text.level} ${number}`, `Level ${number}`)),
+    make("p", "number", `Level ${number}`),
     make("h2", "", english),
     make("p", "local", title),
-    make("p", "task", ...both(...task)),
-    rule ? make("p", "rule", make("b", "", "New"), make("span", "", ...both(say(rule[0]), rule[1]))) : "",
+    make("p", "task", task),
+    rule ? make("p", "rule", make("b", "", "New"), make("span", "", rule)) : "",
   );
   $("card").hidden = false;
 }
@@ -129,18 +130,19 @@ export function trouble(text) {
 
 // ---------- the ticket ----------
 
-export function printTicket({ won, level, stop, score, best, coaches, words, known, all }, again) {
+export function printTicket({ won, level, score, best, coaches, words, known, all }, again) {
   const mark = { true: "✓", false: "✗" };
+  const missed = words.filter((w) => !w.saved), worthReading = [...missed, ...words.filter((w) => w.saved).reverse()].slice(0, 6);
   $("ticket").replaceChildren(
     make("header", "", make("b", "", "Lauh Path Gamini"), make("span", "", won ? "Journey done!" : `Level ${level}`)),
-    make("p", "count", make("b", "", String(score)), ...both(text.points, !best ? "Points" : score >= best ? "Points. Your best so far!" : `Points. Your best is ${best}`)),
-    make("p", "place", ...both(won ? say("reached", { place: stop[0] }) : text.empty, won ? "You brought the train home" : `Everyone fell off. Only ${text.called.dadi} is left`)),
-    make("p", "known", make("b", "", `You know ${known} of ${all} words in ${ENGLISH}`), make("i", "", Object.assign(make("i"), { style: `width: ${(known / all) * 100}%` })), words.some((w) => !w.saved) ? "The ones you missed will come back next time." : ""),
+    make("p", "count", make("b", "", String(score)), !best ? "points" : score >= best ? "points, your best so far!" : `points. Your best is ${best}.`),
+    make("p", "place", won ? "You brought the train home." : `Everyone fell off. Only ${text.called.dadi} is left.`),
+    make("p", "known", make("b", "", `You know ${known} of ${all} words in ${ENGLISH}`), make("i", "", Object.assign(make("i"), { style: `width: ${(known / all) * 100}%` })), missed.length ? "The ones you missed will come back next time." : ""),
     make("table", "",
-      make("tr", "", ...[["", `${text.called.dadi} said`], [text.language, ENGLISH], [text.pure, `Pure ${ENGLISH}`], ["", ""]].map((name) => make("th", "", ...both(...name)))),
-      ...words.slice(-9).map(({ english, own, pure, saved }) => make("tr", saved ? "" : "missed", make("td", "", english), make("td", "", ...(own === pure ? [] : withSound(own))), make("td", own === pure && saved ? "won" : "", ...withSound(pure)), make("td", "", mark[saved]))),
+      make("tr", "", ...[`${text.called.dadi} said`, ENGLISH, `Pure ${ENGLISH}`, ""].map((name) => make("th", "", name))),
+      ...worthReading.map(({ english, own, pure, saved }) => make("tr", saved ? "" : "missed", make("td", "", english), make("td", "", ...(own === pure ? [] : withSound(own))), make("td", own === pure && saved ? "won" : "", ...withSound(pure)), make("td", "", mark[saved]))),
     ),
-    make("div", "buttons", ...again.map(([label, english, go, plain]) => Object.assign(make("button", plain ? "plain" : "", ...both(label, english)), { onclick: go }))),
+    make("div", "buttons", ...again.map(([label, go, plain]) => Object.assign(make("button", plain ? "plain" : "", label), { onclick: go }))),
   );
   $("ticket").hidden = false;
 }

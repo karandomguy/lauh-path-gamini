@@ -10,7 +10,7 @@ import { Sound } from "./sound.js";
 import { spelled } from "./sounds.js";
 import { ENGLISH, code, languages, ours, say as words, tales, text } from "./text.js";
 import { evenly, guess, timing } from "./timing.js";
-import { $, Question, announce, banner, both, ear, hideCard, make, offer, printTicket, showCard, trouble, withSound } from "./stage.js";
+import { $, Question, announce, banner, ear, hideCard, make, offer, printTicket, showCard, trouble, withSound } from "./stage.js";
 import { COACH, ENGINE, FAMILY, PLATFORM, Track } from "./track.js";
 import { WORD, World } from "./world.js";
 
@@ -99,7 +99,7 @@ async function start(byVoice, from = 0) {
   if (byVoice) {
     const ways = [...document.querySelectorAll("button")].filter((b) => !b.disabled);
     ways.forEach((b) => (b.disabled = true));
-    $("talk").replaceChildren(...both(text.mic, "Looking for your microphone. Say something…"));
+    $("talk").textContent = "Looking for your microphone. Say something…";
     try {
       mic = await openMic((piece, level) => {
         loud = level;
@@ -109,7 +109,7 @@ async function start(byVoice, from = 0) {
       return home(micTrouble(error));
     } finally {
       ways.forEach((b) => (b.disabled = false));
-      $("talk").replaceChildren(...both(text.play, "Play with your voice"));
+      $("talk").textContent = "Play with your voice";
     }
   }
   $("title").hidden = true;
@@ -172,7 +172,7 @@ async function tale(mine, level) {
   ear.turn(null);
   showCard({
     number: game.level + 1, title: story.title, english: story.english, rule: level.rule,
-    task: [words("task", level), `Grandma will slip in ${level.words} English words. ${level.seconds} seconds for each.`],
+    task: `${text.called.dadi} will slip in ${level.words} English words. You get ${level.seconds} seconds for each.`,
   });
   sound.load(`title-${story.id}`).then((voice) => scene === "card" && say(voice));
   const opening = game.byVoice ? connect(`/ws/tale?id=${story.id}&language=${code}`, hear) : null;
@@ -228,7 +228,7 @@ function crack(about, guide = false) {
   game.openAt = track.now + 0.3; // after Dadi has finished the word
   game.line?.tell({ type: "ask", id: about.id, english: about.english });
   if (guide) broken.question.reveal(99);
-  yourTurn(guide && game.byVoice ? both(words("sayThis", { word: about.own[0] }), `Say “${spelled(about.own[0], code)}” out loud!`) : null);
+  yourTurn(guide && game.byVoice ? [`Say “${spelled(about.own[0], code)}” out loud!`] : null);
   offerTaps();
   return broken;
 }
@@ -314,7 +314,7 @@ function right({ id, own }) {
       // Dadi praises you, unless she is still in the middle of a sentence.
       if (scene === "ask" && !open.guide) praise(pure);
     }
-  } else if (scene !== "yours") yourTurn(game.byVoice ? both(text.oneMore, "One more to go!") : null);
+  } else if (scene !== "yours") yourTurn(game.byVoice ? ["One more to go!"] : null);
   offerTaps();
 }
 
@@ -341,9 +341,9 @@ async function fall({ crack: missed, who, tail, silent }) {
   $("questions").hidden = true; // the announcer needs the place
   world.drop(who, tail, english);
   sound.lost();
-  const gone = text.fell[who], name = text.called[who];
-  if (silent) announce(...both(gone, `You went silent! ${name} fell off!`));
-  else announce(make("s", "", english), " is ", make("b", "", own ? `${own} (${spelled(own, code)})` : "?"), ". ", ...both(gone, `Too late! ${name} fell off!`));
+  const name = text.called[who];
+  if (silent) announce(`You went silent! ${name} fell off!`);
+  else announce(make("s", "", english), " is ", make("b", "", own ? `${own} (${spelled(own, code)})` : "?"), `. Too late! ${name} fell off!`);
   await wait(0.45);
   sound.chime();
   await wait(0.35);
@@ -411,7 +411,7 @@ async function pullIn(mine, [name, english]) {
 async function yours(mine) {
   Object.assign(game, { meaning: [], level: LAST, letters: YOURS.letters, day: YOURS.day, told: 0, lostHere: 0, clock: 0, summary: null });
   scene = "card";
-  showCard({ number: LAST + 1, title: text.yours, english: "Now you tell the story", task: [words("yoursTask", YOURS), `Keep talking for ${YOURS.seconds} seconds, without any English`] });
+  showCard({ number: LAST + 1, title: text.yours, english: "Now you tell the story", task: `Keep talking for ${YOURS.seconds} seconds, without any English.` });
   sound.load("yours").then((voice) => say(voice));
   const opening = connect("/ws/ride", hearYours);
   await wait(5);
@@ -424,7 +424,7 @@ async function yours(mine) {
   stay(mine);
   scene = "ready";
   banner(text.topics[topic], TOPICS[topic]);
-  ear.turn("speak", both(text.start, "Start talking!"));
+  ear.turn("speak", ["Start talking!"]);
   await until(() => loud > SPEECH);
   scene = "yours";
   idle = -2;
@@ -487,10 +487,10 @@ function finish() {
   $("questions").replaceChildren();
   banner(), announce(), offer([]), ear.turn(null);
   won ? sound.home() : sound.bell(3);
-  const { byVoice } = game, again = [[text.again, "Play again", () => start(byVoice)]];
-  if (!won && level) again.push([words("fromLevel", { n: level + 1 }), `From level ${level + 1}`, () => start(byVoice, level), true]);
-  else again.push([text.home, "Home", () => home(), true]);
-  printTicket({ won, level: level + 1, stop: text.stations[byVoice && ours ? "yours" : LEVELS.at(-1).tale], score, best, coaches: track.coaches, words: answered, known: all.filter((w) => met.has(w)).length, all: all.length }, again);
+  const { byVoice } = game, again = [["Play again", () => start(byVoice)]];
+  if (!won && level) again.push([`From level ${level + 1}`, () => start(byVoice, level), true]);
+  else again.push(["Home", () => home(), true]);
+  printTicket({ won, level: level + 1, score, best, coaches: track.coaches, words: answered, known: all.filter((w) => met.has(w)).length, all: all.length }, again);
   // Dadi never gives up on you.
   const mine = game;
   if (!won) wait(1.8).then(() => game === mine && speaks("dadi", "Come, one more try!", 4));
@@ -607,7 +607,7 @@ function drawLevels() {
 
 // The words on the title board, and the languages to choose from
 for (const place of document.querySelectorAll("[data-text]")) place.textContent = text[place.dataset.text];
-$("languages").replaceChildren(...languages.map((l) => Object.assign(make("a", l.code === code ? "chosen" : "", l.english, Object.assign(make("small", "", l.name), { lang: l.code.slice(0, 2) })), { href: `?lang=${l.code.slice(0, 2)}` })));
+$("languages").replaceChildren(...languages.map((l) => Object.assign(make("a", l.code === code ? "chosen" : "", l.english), { href: `?lang=${l.code.slice(0, 2)}`, title: l.name })));
 
 $("talk").onclick = () => start(true);
 $("tap").onclick = () => start(false);
