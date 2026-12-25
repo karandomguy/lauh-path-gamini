@@ -41,8 +41,12 @@ class Tale:
         planks = []
         for bit in re.findall(r"\{[^}]+\}\S*|[^\s{]+", self.lines[line]):
             swap = SWAP.match(bit)
-            text = (swap[1] if swap else bit).strip("।,!?.…")
-            planks.append({"text": text, "english": swap[2]} if swap else {"text": text})
+            plank = {"text": (swap[1] if swap else bit).strip("।,!?.…")}
+            if swap:
+                plank["english"] = swap[2]
+            if bit[-1] in "।,!?":
+                plank["pause"] = True  # Dadi takes a breath here
+            planks.append(plank)
         return planks
 
     def shown(self) -> dict:

@@ -35,18 +35,10 @@ export function pick(tale, level, met = new Set(), random = Math.random) {
     const asked = chosen.get(i) ?? [];
     return {
       voice: [tale.id, i + 1, ...asked].join("-").replaceAll(" ", "_"),
-      words: words.map(({ text, english }) => (asked.includes(english) ? { text: english, english, own: tale.accepts[english] } : { text })),
+      words: words.map(({ text, english, pause }) => (asked.includes(english) ? { text: english, english, own: tale.accepts[english], pause } : { text, pause })),
     };
   });
 }
-
-// How long each word waits before it is spoken, if the line takes `seconds`.
-export function pace(words, seconds) {
-  const weight = ({ text }) => 1.6 + text.length, total = words.reduce((sum, w) => sum + weight(w), 0);
-  let before = 0;
-  return words.map((w) => ((before += weight(w)) - weight(w)) / total * seconds * 0.94);
-}
-export const guess = (words) => 0.6 + words.reduce((sum, w) => sum + 0.16 + w.text.length * 0.045, 0); // seconds to say it, without a voice
 
 // The pure Hindi answer, if there is one: जल for water
 export const purest = (tale, english) => tale.accepts[english]?.find((own) => tale.pure.includes(own));

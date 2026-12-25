@@ -7,7 +7,8 @@ export class Sound {
   constructor(context = new AudioContext()) {
     this.context = context;
     this.out = new GainNode(this.context, { gain: 1 });
-    this.out.connect(new DynamicsCompressorNode(this.context, { threshold: -12, ratio: 6 })).connect(this.context.destination);
+    // Loud moments are pressed down, and the last step keeps them from distorting.
+    this.out.connect(new DynamicsCompressorNode(this.context, { threshold: -12, ratio: 6 })).connect(new GainNode(this.context, { gain: 0.75 })).connect(this.context.destination);
     const { sampleRate } = this.context, noise = this.context.createBuffer(1, sampleRate, sampleRate), data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     this.noise = noise;
@@ -97,7 +98,7 @@ export class Sound {
   // A spoken line, or nothing if it cannot be fetched. The game goes on without it.
   async load(name) {
     try {
-      const reply = await fetch(`api/voice/${name}`);
+      const reply = await fetch(`voice/${name}.mp3`);
       return reply.ok ? await this.context.decodeAudioData(await reply.arrayBuffer()) : null;
     } catch {
       return null;

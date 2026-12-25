@@ -2,12 +2,13 @@
 // English words. In the last level you tell the story yourself.
 import { openMic } from "../mic.js";
 import { micTrouble, openLine } from "../talk.js";
-import { EXTRA, LEVELS, YOURS, choices, guess, pace, pick, points, purest } from "./levels.js";
+import { EXTRA, LEVELS, YOURS, choices, pick, points, purest } from "./levels.js";
 import { boast, danger, farewell, hud } from "./overlay.js";
 import { clamp, mix } from "./pen.js";
 import { GONE, NAMES, SAFE } from "./people.js";
 import { drawPictures } from "./pictures.js";
 import { Sound } from "./sound.js";
+import { evenly, guess, timing } from "./timing.js";
 import { $, Question, announce, banner, both, ear, hideCard, make, offer, printTicket, showCard, trouble } from "./stage.js";
 import { FAMILY, PLATFORM, Track } from "./track.js";
 import { WORD, World } from "./world.js";
@@ -22,11 +23,13 @@ const TOPICS = [
 const ruler = document.createElement("canvas").getContext("2d");
 const measure = (text) => ((ruler.font = WORD), ruler.measureText(text).width);
 const world = new World($("picture")), pictures = [...document.querySelectorAll("#title canvas")];
-const tales = Object.fromEntries((await (await fetch("api/tales")).json()).map((tale) => [tale.id, tale]));
+const tales = Object.fromEntries((await (await fetch("api/tales.json")).json()).map((tale) => [tale.id, tale]));
 const LAST = LEVELS.length; // the level where you talk
+const TAPS = document.body.classList.contains("taps"); // our public page has no server to listen, so there you only tap
 
 let scene = "title"; // title, card, tell, ask, fall, arrive, ready, yours, ticket
 let track, stations, game = null, sound, cheerUntil = 0, loud = 0, idle = 0;
+let quietAt = 0; // when the line being spoken now will be over
 
 // What this browser remembers: words you met, your best score and how far you came
 const memory = {
@@ -50,6 +53,12 @@ const met = new Set(memory.get("met", []));
 let pending = [];
 const until = (test) => new Promise((go) => pending.push({ test, go }));
 const wait = (seconds, from = track.now) => until(() => track.now >= from + seconds);
+function say(voice) {
+  const seconds = sound.play(voice);
+  quietAt = track.now + seconds;
+  return seconds;
+}
+const quiet = () => until(() => track.now >= quietAt); // nobody interrupts Dadi, not even Dadi
 const LEFT = Symbol("the player left this game");
 const stay = (mine) => {
   if (game !== mine) throw LEFT;
@@ -62,7 +71,7 @@ function reset(level = 0) {
   world.clear();
   world.day = level ? (LEVELS[level] ?? YOURS).day[0] : 0.05;
   pending = [];
-  cheerUntil = idle = 0;
+  cheerUntil = idle = quietAt = 0;
   $("questions").replaceChildren();
   $("questions").hidden = false;
   $("ticket").hidden = true;
@@ -104,6 +113,7 @@ async function start(byVoice, from = 0) {
     }
   }
   $("title").hidden = true;
+  $("ear").classList.toggle("deaf", !byVoice);
   reset(from);
   const mine = (game = { byVoice, mic, line: null, taps: !byVoice, level: from, from, told: 0, letters: [], score: 0, words: [], asked: 0, openAt: 0, said: null, over: false, praise: [] });
   for (let i = 1; i <= 5; i++) sound.load(`praise-${i}`).then((voice) => voice && mine.praise.push(voice));
@@ -137,7 +147,7 @@ async function tale(mine, level) {
     number: game.level + 1, title: story.title, english: story.english, rule: level.rule,
     task: [`दादी ${level.words} अंग्रेज़ी शब्द बोलेंगी। हर शब्द के लिए ${level.seconds} पल।`, `Dadi will slip in ${level.words} English words. ${level.seconds} seconds for each.`],
   });
-  sound.load(`title-${story.id}`).then((voice) => scene === "card" && sound.play(voice));
+  sound.load(`title-${story.id}`).then((voice) => scene === "card" && say(voice));
   const opening = game.byVoice ? connect(`/ws/tale?id=${story.id}`, hear) : null;
   await wait(level.rule ? 5 : 3.6);
   await Promise.race([voices[0], wait(5)]);
@@ -163,9 +173,11 @@ async function tell(mine, { words }, piece, loading, level) {
   scene = "tell";
   ear.turn("listen");
   const voice = await Promise.race([loading, wait(4).then(() => null)]);
+  await quiet();
   stay(mine);
-  const seconds = voice?.duration ?? guess(words), starts = pace(words, seconds), began = track.now, cracks = [];
-  sound.play(voice);
+  const seconds = voice?.duration ?? guess(words), starts = voice ? timing(words, { data: voice.getChannelData(0), rate: voice.sampleRate }) : evenly(words);
+  const began = track.now, cracks = [];
+  say(voice);
   for (const [at, { english, own }] of words.entries()) {
     await wait(starts[at], began);
     track.words({ type: "final", piece, words: words.slice(0, at + 1) }, world.mouth(track));
@@ -209,9 +221,10 @@ async function answers(mine, cracks, level) {
       game.taps = false;
     }
     await until(() => !track.cracks.length);
-    sound.load("first").then((voice) => sound.play(voice));
+    sound.load("first").then((voice) => say(voice));
     banner("शाबाश! बस, यही खेल है।", "Well done! That's the whole game.");
     await wait(2.4);
+    await quiet();
     banner("अब गाड़ी नहीं रुकेगी!", "From now on, the train won't wait.");
     wait(2).then(() => banner());
   } else {
@@ -265,10 +278,16 @@ function right({ id, own }) {
     if (scene !== "yours") {
       ear.turn(null);
       // Dadi praises you, unless she is still in the middle of a sentence.
-      if (scene === "ask" && !open.guide) sound.play((pure && game.pure) || game.praise[Math.floor(Math.random() * game.praise.length)]);
+      if (scene === "ask" && !open.guide) praise(pure);
     }
   } else if (scene !== "yours") yourTurn(game.byVoice ? both("एक और बाक़ी है!", "One more to go!") : null);
   offerTaps();
+}
+
+// The long praise is for your first pure word. After that a short one keeps the train moving.
+function praise(pure) {
+  say((pure && game.pure) || game.praise[Math.floor(Math.random() * game.praise.length)]);
+  if (pure) game.pure = null;
 }
 
 const bestFor = (english) => (game.level < LAST && purest(game.story, english)) || "";
@@ -296,7 +315,7 @@ async function fall({ crack: missed, who, tail, silent }) {
   await wait(0.35);
   for (const loading of missed?.voices ?? []) {
     const voice = await Promise.race([loading, wait(0.8).then(() => null)]);
-    if (voice && game === mine) await wait(sound.play(voice) * SLOW);
+    if (voice && game === mine) await wait(say(voice) * SLOW);
   }
   await wait(2.1, began);
   if (game !== mine) return;
@@ -359,7 +378,7 @@ async function yours(mine) {
   Object.assign(game, { level: LAST, letters: YOURS.letters, day: YOURS.day, told: 0, lostHere: 0, clock: 0, summary: null });
   scene = "card";
   showCard({ number: LAST + 1, title: "अब कहानी तुम सुनाओ!", english: "Now you tell the story", task: [`${YOURS.seconds} पल बोलते रहो, बिना अंग्रेज़ी के`, `Keep talking for ${YOURS.seconds} seconds, without any English`] });
-  sound.load("yours").then((voice) => sound.play(voice));
+  sound.load("yours").then((voice) => say(voice));
   const opening = connect("/ws/ride", hearYours);
   await wait(5);
   game.line = await opening;
@@ -367,6 +386,8 @@ async function yours(mine) {
   hideCard();
   if (track.station !== null) track.depart();
   const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+  await quiet();
+  stay(mine);
   scene = "ready";
   banner(...topic);
   ear.turn("speak", both("बोलना शुरू करो!", "Start talking!"));
@@ -490,7 +511,7 @@ function frame(now) {
   world.look(track, real, scene === "fall" ? "fall" : platform ? "platform" : scene === "ask" ? "ask" : "run", { title: 0.46, card: 0.5, ticket: 0.6 }[scene] ?? 0.72);
 
   world.draw(track, t, stations);
-  if (scene === "title") drawPictures(pictures, t);
+  if (scene === "title") drawPictures(pictures, t, TAPS);
   if (game) {
     danger(world.c, world, track, t);
     hud(world.c, world, track, { score: game.score, route: { at: game.level + (scene === "arrive" || scene === "ticket" ? (game.over ? game.told : 1) : game.told), stops: game.byVoice ? LAST + 1 : LAST } }, t);
@@ -509,7 +530,7 @@ function drawLevels() {
   const reached = new URLSearchParams(location.search).get("levels") === "all" ? LAST : memory.get("reached", 0);
   $("levels").replaceChildren(
     make("span", "", ...both("पड़ाव", "Levels")),
-    ...Array.from({ length: LAST + 1 }, (_, i) => Object.assign(make("button", "", String(i + 1)), { disabled: i > reached, onclick: () => start(true, i), title: i > reached ? "Finish the level before it first" : "" })),
+    ...Array.from({ length: TAPS ? LAST : LAST + 1 }, (_, i) => Object.assign(make("button", "", String(i + 1)), { disabled: i > reached, onclick: () => start(!TAPS, i), title: i > reached ? "Finish the level before it first" : "" })),
   );
 }
 $("talk").onclick = () => start(true);

@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { LEVELS, choices, pace, pick, points, purest } from "../web/game/levels.js";
+import { LEVELS, choices, pick, points, purest } from "../web/game/levels.js";
+import { evenly, timing } from "../web/game/timing.js";
 import { FAMILY, Track } from "../web/game/track.js";
 
 const STEP = 1 / 60;
@@ -122,12 +123,21 @@ test("words you have not met come first", () => {
 test("the voice file, the timing and the buttons fit the line", () => {
   const line = pick(tales.crow, LEVELS[0])[0];
   assert.equal(line.voice, "crow-1-water");
-  const starts = pace(line.words, 4);
+  const starts = evenly(line.words, 4);
   assert.ok(starts[0] === 0 && starts.every((s, i) => !i || s > starts[i - 1]) && starts.at(-1) < 4);
   for (const [english, wanted] of [["idea", ["उपाय"]], ["water", ["पानी", "जल"]]]) {
     const buttons = choices(tales.crow, english);
     assert.ok(wanted.every((w) => buttons.includes(w)) && new Set(buttons).size === wanted.length + 2);
   }
+});
+
+test("words wait for the pauses in Dadi's voice", () => {
+  // Quiet, one second of talking, a pause, two seconds of talking
+  const rate = 8000, data = Float32Array.from({ length: 4 * rate }, (_, i) => ((i > 0.5 * rate && i < 1.5 * rate) || i > 2 * rate ? Math.sin(i / 3) : 0));
+  const starts = timing([{ text: "जाड़े" }, { text: "रात", pause: true }, { text: "king" }, { text: "अकबर" }, { text: "challenge", pause: true }], { data, rate });
+  assert.ok(Math.abs(starts[0] - 0.5) < 0.03 && starts[1] > 0.9 && starts[1] < 1.4, starts.join());
+  assert.ok(Math.abs(starts[2] - 2) < 0.03, "king comes right after the comma");
+  assert.ok(starts.every((s, i) => !i || s > starts[i - 1]) && starts[4] < 3.2);
 });
 
 test("pure Hindi scores double", () => {
