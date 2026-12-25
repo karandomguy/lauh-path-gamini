@@ -5,11 +5,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #6d9fae; col
 #picture { position: fixed; inset: 0; width: 100%; height: 100%; }
 h1, h2, p { margin: 0; text-wrap: balance; }
 small { display: block; text-wrap: balance; font: 500 0.72em/1.3 "Baloo 2", system-ui, sans-serif; opacity: 0.78; }
-button { font: 700 22px/1.15 "Baloo 2", system-ui, sans-serif; border: 0; border-radius: 14px; padding: 9px 26px; min-height: 60px; cursor: pointer; background: var(--red); color: var(--cream); box-shadow: 0 5px 0 #74160d; transition: transform 0.08s, box-shadow 0.08s; }
+button { font: 700 22px/1.15 "Baloo 2", system-ui, sans-serif; border: 0; border-radius: 14px; padding: 9px 26px; min-height: 60px; background: var(--red); color: var(--cream); box-shadow: 0 5px 0 #74160d; transition: transform 0.08s, box-shadow 0.08s; }
 button:active { transform: translateY(4px); box-shadow: 0 1px 0 #74160d; }
 button.plain { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-size: 18px; }
 button:focus-visible { outline: 4px solid var(--brass); outline-offset: 3px; }
-button:disabled { opacity: 0.6; cursor: progress; }
+button:disabled { opacity: 0.6; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* the title: a station board, hanging from its chains */
@@ -171,12 +171,13 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
 #paused h2 { font: 400 36px/1.2 var(--big); }
 .halted :is(#questions, #choices, #ear, #banner, #card, #announcer) { visibility: hidden; }
 
-/* the hammer you hold instead of a pointer */
-#hammer { position: fixed; left: 0; top: 0; z-index: 9; width: 60px; height: 60px; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(20, 8, 4, 0.4)); }
-#hammer svg { width: 100%; height: 100%; transform-origin: 90% 90%; }
-#hammer.hit svg { animation: hit 0.22s; }
-@keyframes hit { 40% { transform: rotate(-26deg); } }
-.holding, .holding * { cursor: none !important; }
+/* With a mouse you hold a small hammer. Its tip is the exact point that you click. */
+@media (hover: hover) and (pointer: fine) {
+  body, button, a { cursor: url("hammer.svg") 1 1, pointer; }
+  body:active, button:active, a:active { cursor: url("hammer-hit.svg") 1 3, pointer; }
+  button:not(:disabled):hover { filter: brightness(1.1); }
+  #choices button:hover, #try button:hover { outline: 4px solid var(--cream); }
+}
 
 @media (max-width: 720px) {
   body { font-size: 16px; }

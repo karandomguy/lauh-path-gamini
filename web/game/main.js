@@ -655,18 +655,10 @@ function gaze() {
   }
 }
 
-// With a mouse you hold the hammer that mends the track.
-const hammer = $("hammer"), mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
-addEventListener("pointermove", ({ clientX, clientY, pointerType }) => {
-  pointer = { x: clientX, y: clientY };
-  const held = mouse && pointerType !== "touch";
-  hammer.hidden = !held;
-  document.body.classList.toggle("holding", held);
-  hammer.style.translate = `${clientX - 14}px ${clientY - 14}px`;
-});
+addEventListener("pointermove", ({ clientX, clientY }) => (pointer = { x: clientX, y: clientY }));
+
 // Tap a passenger and they say something, tap the engine and it whistles, tap anything else and it sparks.
 addEventListener("pointerdown", async ({ clientX, clientY, target }) => {
-  hammer.classList.remove("hit"), void hammer.offsetWidth, hammer.classList.add("hit");
   if (target !== $("picture") || halted) return;
   await wakeSound();
   const x = world.view.x + clientX / world.view.scale, y = (clientY - world.deck) / world.view.scale, behind = track.front - ENGINE - x, who = track.coaches[Math.floor(behind / COACH)];
