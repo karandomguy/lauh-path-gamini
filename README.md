@@ -1,0 +1,100 @@
+# लौह पथ गामिनी (Lauh Path Gamini)
+
+Dadi has just learned English. She tells you her old stories, and every English word she slips in breaks the railway track. Say that word in Hindi, out loud, before the train gets there. If you are late, someone from the family leaves by parachute.
+
+![Dadi has said “palace” and “heat”, and both words have broken the track](docs/crack.jpg)
+
+Made for the Sarvam Year-End Hackathon 2026, in the track Learn a New Skill. The skill is one that many of us are losing: finding the Hindi word when the English one comes first.
+
+## Play
+
+| The whole game on one board | Too late | Home |
+| --- | --- | --- |
+| ![The title shows the game in three pictures](docs/title.jpg) | ![Papa floats down under a parachute](docs/lost.jpg) | ![Fireworks, and a ticket with the words you met](docs/home.jpg) |
+
+Any fitting word mends the track. Pure Hindi scores double, so पानी is good and जल is better. After an everyday word you see the pure one for next time.
+
+| Level | Dadi tells | English words | Time for each | What is new |
+| --- | --- | --- | --- | --- |
+| 1 | The Thirsty Crow | 3 | 10 seconds | The first word waits until you get it |
+| 2 | The Lion and the Mouse | 4 | 8 seconds | Double points for pure Hindi |
+| 3 | The Tortoise and the Hare | 5 | 7 seconds | Two words can come at once |
+| 4 | Birbal's Khichdi | 6 | 6 seconds | A faster train |
+| 5 | Dadi's Own Story | 7 | 5 seconds | No letters to help you |
+| 6 | You tell the story | your own | 45 seconds | Your own English breaks the track, and silence costs a passenger too |
+
+If nobody falls off in a level, someone who did comes back. Dadi picks other words each time, and words you have not met come first.
+
+Can't talk aloud right now? **बिना बोले खेलो** plays the five stories with taps.
+
+## Run it
+
+You need Python 3.10 or newer, Chrome and a [Sarvam API key](https://dashboard.sarvam.ai).
+
+```bash
+bash run.sh
+```
+
+It sets itself up, asks for your key once, and opens the game. The key stays in `.env`, which Git ignores. Open `http://localhost:8000/?levels=all` to start from any level.
+
+Dadi and the announcer have 151 lines. Each one is spoken the first time it is needed and then kept. To have them all ready before you play, run this once. It costs about ₹9.
+
+```bash
+.venv/bin/python -m server.voice
+```
+
+While you play on your own computer, `recordings/diary.jsonl` notes what was said, what Sarvam answered and how long it took. It is text only, and Git ignores it too. A public server keeps no notes.
+
+## What Sarvam does here
+
+| Product | Job in the game | Code |
+| --- | --- | --- |
+| **Bulbul v4 Flash** | Dadi, who says “एक घने forest में एक शेर सो रहा था” in one breath, and the station announcer | `server/voice.py` |
+| **Saaras v4**, realtime, codemix | Hears your answer while you are still saying it, and knows which words to expect. In the last level it writes your English in Latin letters, so the game knows what to break | `server/saaras.py` |
+| **Sarvam Prism** | Decides whether a Hindi word that is not on our list means the same as the English one | `server/meaning.py` |
+| **Sarvam 105B** | In the last level, finds a Hindi word for any English you let slip, and knows that a name like Zomato needs none | `server/words.py` |
+
+### Is the answer right?
+
+Our list has about 250 answers for 44 words. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count (`server/match.py`). That needs no network, so a listed word counts while you are still saying it. If you find a word we did not think of, Prism decides. If you are wrong, you hear about it and try again (`server/quiz.py`).
+
+The microphone only sends sound while a word is waiting, or while the story is yours.
+
+### Did you say something in English?
+
+In the last level, two signals mark a word as English, because each covers the other's weak spot.
+
+| Signal | Covers | When |
+| --- | --- | --- |
+| Latin letters in codemix text | Any English word | A moment later, in final text |
+| A list of everyday English words in Indian script, such as “ऑफिस” | Common words | While you are still speaking, in partial text |
+
+Final text only arrives when a piece of speech ends, and a player who is trying not to stop talking gives no long pauses. So the server ends each piece itself, at the first small dip in the voice (`Cutter` in `server/saaras.py`).
+
+People who speak two languages slip every few seconds. If each slip were dangerous, nobody would reach the end. So only one crack is dangerous at a time, and the others are just counted (`server/referee.py`).
+
+## Better stories, better words
+
+The stories are in `data/tales/hi-IN.json`. A line looks like this:
+
+```text
+एक घने {जंगल|forest} में एक शेर सो रहा था।
+```
+
+Under each story is a list of other answers that count. A star marks pure Hindi. The words for the last level are in `data/own/hi-IN.json`. If your grandmother has a better word, please send a pull request.
+
+## Tests
+
+```bash
+.venv/bin/pip install pytest
+.venv/bin/python -m pytest
+node --test tests/track.test.mjs
+```
+
+They need no key. `tests/fake_sarvam.py` stands in for Sarvam and speaks the same messages.
+
+There is also a track test at `/test.html`. We built it before the game, to check that Sarvam catches English fast enough to run a train on. It scores three things: English words caught (at least 85%), wrong alarms (fewer than one a minute), and speed (80% of verdicts within 2.5 seconds). Its recordings stay in `recordings/`, which Git ignores.
+
+## Thanks
+
+The fonts are Baloo 2 by Ek Type and Yatra One by Catherine Leigh Schmidt, both under the Open Font License. Yatra One is modelled on the hand-painted signs of Mumbai's local trains, which is why it is here. Apart from the two voices, everything you see and hear is drawn and played by the code in `web/game`.
