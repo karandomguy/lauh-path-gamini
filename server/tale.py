@@ -15,6 +15,7 @@ from pathlib import Path
 
 DATA = Path(__file__).parent.parent / "data"
 TALES, TEXT = DATA / "tales", DATA / "text"
+MEANING = json.loads((DATA / "meaning.json").read_text("utf-8"))  # each story in English, the same in every language
 SWAP = re.compile(r"\{([^|}]+)\|([^}]+)\}")
 
 
@@ -52,7 +53,7 @@ class Tale:
 
     def shown(self) -> dict:
         lines = [self.words(i) for i in range(len(self.lines))]
-        return {"id": self.id, "title": self.title, "english": self.english, "lines": lines, "accepts": self.accepts, "pure": sorted(self.pure)}
+        return {"id": self.id, "title": self.title, "english": self.english, "lines": lines, "meaning": MEANING[self.id], "accepts": self.accepts, "pure": sorted(self.pure)}
 
 
 def languages() -> list[str]:

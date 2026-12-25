@@ -61,6 +61,7 @@ export class World {
   }
 
   clear() {
+    this.chat = null; // what somebody is saying just now
     for (const list of ["puffs", "sparks", "fallen", "lost", "rockets", "landing", "floats"]) this[list] = [];
     this.view = null;
   }
@@ -110,6 +111,9 @@ export class World {
     this.people[who].mood = "cheer";
     return back;
   }
+  steam(track) {
+    for (let i = 0; i < 7; i++) this.puffs.push({ x: track.front - 34, y: -140 - i * 12, size: 12 + i * 2, grow: 26, age: 0, drift: i / 7 });
+  }
   float(plank, text) {
     this.floats.push({ x: plank.home + plank.width / 2, y: -40, text, age: 0 });
   }
@@ -123,8 +127,8 @@ export class World {
     const hue = [44, 350, 28, 160, 205][Math.floor(Math.random() * 5)];
     this.rockets.push({ x: this.w * (0.06 + Math.random() * 0.6), y: this.h * (0.1 + Math.random() * 0.26), age: -0.7, hue, size: 0.7 + Math.random() * 0.6, seed: Math.random() * 99 });
   }
-  sparkle(plank, colours, count = 34) {
-    for (let i = 0; i < count; i++) this.sparks.push({ x: plank.x + Math.random() * plank.width, y: 6, vx: (Math.random() - 0.5) * 260, vy: -80 - Math.random() * 280, size: 2 + Math.random() * 5, life: 0.5 + Math.random() * 0.7, colour: colours[i % colours.length] });
+  sparkle(plank, colours, count = 34, y = 6) {
+    for (let i = 0; i < count; i++) this.sparks.push({ x: plank.x + Math.random() * plank.width, y, vx: (Math.random() - 0.5) * 260, vy: -80 - Math.random() * 280, size: 2 + Math.random() * 5, life: 0.5 + Math.random() * 0.7, colour: colours[i % colours.length] });
   }
 
   move(track, dt) {

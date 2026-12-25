@@ -1,4 +1,5 @@
 import asyncio
+import re
 
 import pytest
 
@@ -6,7 +7,7 @@ from server.english import LATIN, plain
 from server.match import alike, contains, plain_words
 from server.quiz import Quiz
 from server.saaras import Heard, Word
-from server.tale import languages, screen_text, tales
+from server.tale import MEANING, languages, screen_text, tales
 from server.voice import READY, script
 
 from .test_referee import FakeClient
@@ -108,3 +109,11 @@ def test_the_rest_of_a_right_answer_is_not_called_wrong():
 
 def test_nothing_counts_when_no_word_is_wanted():
     assert answers("crow", {}, ("उपाय", True)) == [] and answers("crow", {0: "forest"}, ("जंगल", True)) == []
+
+
+def test_every_line_has_its_meaning_with_the_same_english_words():
+    for id, lines in MEANING.items():
+        assert [set(re.findall(r"\{([^}]+)\}", line)) for line in lines] == [set(TALES[id].swaps(i)) for i in range(len(TALES[id].lines))], id
+    for language in languages():
+        for id, tale in tales(language).items():
+            assert [set(tale.swaps(i)) for i in range(len(tale.lines))] == [set(TALES[id].swaps(i)) for i in range(len(tale.lines))], (language, id)

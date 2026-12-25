@@ -94,7 +94,7 @@ export function coach(c, person, travelled, t, look) {
   c.fillStyle = "#fff4d8";
   c.font = "700 21px 'Baloo 2'";
   c.textAlign = "center";
-  c.fillText(text.names[person.who], 0, -29, 106);
+  c.fillText(text.called[person.who], 0, -29, 106);
   c.restore();
 }
 

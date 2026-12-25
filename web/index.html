@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lauh Path Gamini</title>
-<meta name="description" content="Grandma's English breaks the track. Your own language fixes it. In 10 Indian languages.">
+<meta name="description" content="You always say it in English. Learn it in your own language. Grandma's English breaks the track, and your own language fixes it. In 10 Indian languages.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="game/game.css">
 </head>
@@ -12,27 +12,37 @@
 <canvas id="picture"></canvas>
 
 <main id="title" class="board">
-  <h1 data-text="name">लौह पथ गामिनी</h1>
-  <nav id="languages" aria-label="Language"></nav>
-  <p class="idea" data-text="idea" data-en="Grandma's English breaks the track. Your Hindi fixes it."></p>
+  <h1>Lauh Path Gamini <small data-text="name"></small></h1>
+  <p class="idea">You always say it in English. <em>Learn it in <span data-text="english"></span>.</em></p>
+  <p class="how">Grandma's English breaks the track. Your <span data-text="english"></span> fixes it. <small data-text="idea"></small></p>
+  <nav id="languages" aria-label="Which language do you want to speak better?"></nav>
   <ol>
-    <li><canvas></canvas><b data-text="step1"></b><small lang="en">Grandma slips an English word into her story</small></li>
-    <li>
-      <canvas></canvas>
-      <b class="by-voice" data-text="step2voice"></b><b class="by-tap" data-text="step2tap"></b>
-      <small lang="en">You <span class="by-voice">say</span><span class="by-tap">pick</span> that word in <span data-text="english"></span></small>
+    <li><canvas></canvas><b>Grandma slips in an English word</b><small data-text="step1"></small></li>
+    <li class="try">
+      <canvas></canvas><div id="try"></div>
+      <b>You <span class="by-voice">say</span><span class="by-tap">pick</span> it in <span data-text="english"></span></b><small class="by-voice" data-text="step2voice"></small><small class="by-tap" data-text="step2tap"></small>
     </li>
-    <li><canvas></canvas><b data-text="step3"></b><small lang="en">The track is fixed and the train rolls on</small></li>
+    <li><canvas></canvas><b>The track is fixed and the train rolls on</b><small data-text="step3"></small></li>
   </ol>
-  <p class="late" data-text="late" data-en="Too slow, and someone falls off!"></p>
   <p id="trouble" role="alert" hidden></p>
   <div class="buttons">
-    <button id="talk" class="by-voice" data-text="play" data-en="Play"></button>
-    <button id="tap"><span class="by-voice" data-text="playTap" data-en="Play without talking"></span><span class="by-tap" data-text="play" data-en="Play"></span></button>
+    <button id="talk" class="by-voice">Play with your voice<small data-text="play"></small></button>
+    <button id="tap"><span class="by-voice">Play without talking<small data-text="playTap"></small></span><span class="by-tap">Play<small data-text="play"></small></span></button>
   </div>
-  <p class="soon by-tap" data-text="soon" data-en="Coming soon: play it with your voice"></p>
-  <nav id="levels"></nav>
+  <footer>
+    <nav id="levels" aria-label="Stories"></nav>
+    <p class="by-tap">Soon on this page: say the words out loud. <a href="https://x.com/karandomguy/status/2136424332037623935" target="_blank" rel="noopener">See it played by voice</a></p>
+  </footer>
 </main>
+
+<button id="pause" hidden aria-label="Pause"><i></i><i></i></button>
+<section id="paused" aria-label="Paused" hidden>
+  <h2>The train is waiting</h2>
+  <button id="resume">Keep going</button>
+  <button id="restart" class="plain">Start this story again</button>
+  <button id="leave" class="plain">Home</button>
+</section>
+<div id="hammer" hidden><svg viewBox="0 0 80 80" aria-hidden="true"><g stroke="#2c1412" stroke-width="4" stroke-linejoin="round"><path d="M36 34 68 66 61 73 29 41Z" fill="#b98f5b"/><path d="M8 30 30 8 48 26 26 48Z" fill="#c9301f"/><path d="M8 30 14 24 32 42 26 48ZM24 14 30 8 48 26 42 32Z" fill="#e8b03a"/></g></svg></div>
 
 <section id="card" hidden></section>
 <div id="questions" aria-live="assertive"></div>

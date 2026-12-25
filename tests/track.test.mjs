@@ -1,7 +1,8 @@
 // The rules of the track and the levels, without a browser. Run with: node --test tests/track.test.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { sounds, spelled, syllables } from "../web/game/sounds.js";
 import { LEVELS, choices, pick, points, purest } from "../web/game/levels.js";
 import { evenly, timing } from "../web/game/timing.js";
 import { FAMILY, Track } from "../web/game/track.js";
@@ -143,4 +144,22 @@ test("words wait for the pauses in Dadi's voice", () => {
 test("pure Hindi scores double", () => {
   assert.deepEqual([purest(tales.crow, "water"), purest(tales.crow, "idea"), purest(tales.dadi, "moustache")], ["जल", "उपाय", undefined]);
   assert.deepEqual([points(1, false), points(1, true), points(-0.1, false)], [100, 200, 50]);
+});
+
+test("every script can be read in English letters", () => {
+  const said = { "hi-IN": ["पानी", "paani"], "bn-IN": ["জঙ্গল", "jongol"], "mr-IN": ["सावली", "saavli"], "gu-IN": ["મહેનત", "mahenat"], "pa-IN": ["ਸ਼ਿਕਾਰੀ", "shikaari"], "or-IN": ["ଛାୟା", "chhaaya"], "ta-IN": ["தண்ணீர்", "thanneer"], "te-IN": ["తోట", "thota"], "kn-IN": ["ನೆರಳು", "neralu"], "ml-IN": ["കാട്", "kaadu"] };
+  for (const [code, [word, sound]] of Object.entries(said)) assert.equal(spelled(word, code), sound);
+  assert.equal(spelled("कड़ी मेहनत", "hi-IN"), "kadi mehnat");
+  assert.deepEqual(sounds("पानी", "hi-IN"), ["paa", "ni"]);
+});
+
+test("no answer in any language is left without its sound", () => {
+  for (const file of readdirSync(new URL("../data/tales", import.meta.url))) {
+    const code = file.slice(0, 5), tales = JSON.parse(readFileSync(new URL(`../data/tales/${file}`, import.meta.url)));
+    const own = tales.flatMap((t) => [...t.lines.flatMap((l) => [...l.matchAll(/\{([^|}]+)\|/g)].map((m) => m[1])), ...Object.values(t.also).flat()]).map((w) => w.replace("*", ""));
+    for (const word of own) {
+      assert.match(spelled(word, code), /^[a-z ]+$/, word);
+      for (const part of word.split(/[\s-]+/)) assert.equal(sounds(part, code).length, syllables(part, code).length, part);
+    }
+  }
 });

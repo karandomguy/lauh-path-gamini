@@ -30,11 +30,14 @@ export class Person {
   // look: -1 left, 1 right. body: false leaves out the shoulders.
   draw(c, t, look = 0) {
     const f = this.face, time = t + this.seed;
+    this.eyes ??= [0, 0];
+    const [gx, gy] = this.gaze ?? [look, 0]; // on the first page they watch your pointer
+    this.eyes = [mix(this.eyes[0], gx, 0.16), mix(this.eyes[1], gy, 0.16)];
     const open = clamp(f.open + f.talk * Math.sin(time * 17) * Math.sin(time * 5.3), 0, 1);
     const blink = Math.sin(time * 0.9) > 0.992 ? 0.1 : 1;
     c.save();
     c.lineCap = c.lineJoin = "round";
-    PEOPLE[this.who](c, { ...f, eye: f.eye * blink, open, look, t: time, skin: SKIN[this.who], shade: SHADE[this.who] });
+    PEOPLE[this.who](c, { ...f, eye: f.eye * blink, open, look: this.eyes[0], down: this.eyes[1], t: time, skin: SKIN[this.who], shade: SHADE[this.who] });
     if (f.shut < -0.5) tears(c, time);
     c.restore();
   }
@@ -67,8 +70,8 @@ function eyes(c, f, { apart = 27, y = -10, size = 1, brow = 7.5, ink = INK } = {
     else {
       oval(c, x, y, 15 * size, 17 * size * f.eye, "#fffdf6", 4);
       if (f.eye > 0.3) {
-        oval(c, x + f.look * 6 * size, y + 1, 7.4 * size, 7.4 * size, "#24100e");
-        oval(c, x + f.look * 6 * size - 2.4, y - 2, 2.2, 2.2, "#fff");
+        oval(c, x + f.look * 7 * size, y + 1 + f.down * 7 * size, 7.4 * size, 7.4 * size, "#24100e");
+        oval(c, x + f.look * 7 * size - 2.4, y - 2 + f.down * 7 * size, 2.2, 2.2, "#fff");
       }
     }
     const top = y - 30 * size, inner = f.brow * 12, outer = -f.brow * 6;

@@ -65,8 +65,8 @@ export function hud(c, world, track, { score, route }, t) {
   c.fillStyle = "#fff8e6";
   c.font = `700 ${narrow ? 19 : 27}px 'Baloo 2'`;
   const [sx, sy] = narrow ? [12, y + 42] : [to + 12, y + 46];
-  c.strokeText(`${score} ${text.points}`, sx, sy);
-  c.fillText(`${score} ${text.points}`, sx, sy);
+  c.strokeText(`${score} points`, sx, sy);
+  c.fillText(`${score} points`, sx, sy);
 }
 
 // The edges of the picture turn red as the time runs out.
@@ -112,6 +112,14 @@ export function farewell(c, world) {
     const [px, py] = world.place(x + 66, y - 84), size = world.narrow ? 22 : 36;
     bubble(c, px, py, text.lastWords[who], size, `400 ${size}px 'Yatra One'`, INK, clamp((age - 1.12) / 0.12));
   }
+}
+
+// What somebody on the train says, now and then: { who, x, words, since }
+export function chat(c, world, track) {
+  const { chat } = world, age = chat ? track.now - chat.since : 9, long = chat?.long ?? 2;
+  if (age > long) return;
+  const size = world.narrow ? 17 : 25, [px, py] = world.place(chat.x + 12, -142);
+  bubble(c, px, py, chat.words, size, `700 ${size}px 'Baloo 2'`, INK, age < 0.16 ? (age / 0.16) * 1.1 : 1 - clamp((age - long + 0.2) / 0.2));
 }
 
 // Dadi's favourite moment: { english, since }

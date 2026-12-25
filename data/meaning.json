@@ -1,0 +1,52 @@
+{
+ "crow": [
+  "It was a hot day. A crow needed {water}.",
+  "He saw a pot in a {garden}.",
+  "But the pot was half {empty}.",
+  "Then he had an {idea}.",
+  "He began to drop {stones} into the pot.",
+  "The water rose, and the crow drank his fill!",
+  "It is true: {hard work} pays off."
+ ],
+ "lion": [
+  "A lion was asleep in a thick {forest}.",
+  "A mouse began to play with his whiskers.",
+  "The lion woke up, and he was very {angry}.",
+  "The mouse said, {sorry}, your majesty, let me go!",
+  "One day I will {help} you.",
+  "Later, the lion was caught in the net of a {hunter}.",
+  "The mouse cut the net with his {teeth}.",
+  "And the two became the best of {friends}."
+ ],
+ "tortoise": [
+  "The hare was very proud of his {speed}.",
+  "The tortoise said, let us have a {race}!",
+  "All the {animals} of the forest came to watch.",
+  "The hare ran ahead, and stopped for a {rest}.",
+  "In the {shade} of a tree, {sleep} came to him.",
+  "The tortoise kept walking {slowly}, and never stopped.",
+  "And the {winner} was our tortoise!",
+  "The hare understood his {mistake}."
+ ],
+ "khichdi": [
+  "One winter night, {king} Akbar set a {challenge}.",
+  "Stand all night in a cold {pond}, and win a {prize}.",
+  "One {poor} man did it.",
+  "But Akbar said, you got {heat} from the lamps of the {palace}!",
+  "So Birbal made a {plan}.",
+  "The pot hung very high, and the {fire} was far below!",
+  "Akbar said, this khichdi will {never} cook!",
+  "Then he laughed, and changed his {decision}.",
+  "And the man got {justice}."
+ ],
+ "dadi": [
+  "Now my own story. I was {young} then.",
+  "It was my first {journey} alone.",
+  "I felt afraid, and full of {excitement} too.",
+  "Across from me sat a {stranger} with a big {moustache}.",
+  "He had such a {beautiful} {smile}.",
+  "He gave me the seat by the {window}.",
+  "He became your grandfather. That was my {destiny}!",
+  "And the place where we met was our dear {train}!"
+ ]
+}
