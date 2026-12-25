@@ -25,7 +25,7 @@ Any fitting word mends the track. Pure Hindi scores double, so पानी is g
 
 If nobody falls off in a level, someone who did comes back. Dadi picks other words each time, and words you have not met come first.
 
-Can't talk aloud right now? **बिना बोले खेलो** plays the five stories with taps.
+Can't talk aloud right now? **बिना बोले खेलो** plays the five stories with taps. That version is also online: [play it here](https://karandomguy.github.io/lauh-path-gamini/).
 
 ## Run it
 
@@ -85,7 +85,7 @@ The five stories also work without a microphone, a server or a key. This builds 
 python3 -m server.site site
 ```
 
-`.github/workflows/page.yml` does the same and publishes the result with GitHub Pages.
+`.github/workflows/page.yml` does the same on every push and publishes the result with GitHub Pages.
 
 ## Better stories, better words
 
