@@ -5,9 +5,9 @@ speaking, always in the language's own script. Final text arrives when a piece
 of speech ends, and in codemix mode it writes English words in Latin letters:
 "मेरा phone number है".
 
-The game needs finals every second or two, but a player who is trying not to
-stop talking gives it no long pauses. So we end each piece ourselves, at the
-first small dip in the voice.
+An answer is one or two words, and waiting for a long pause would cost the
+player time. So we end each piece ourselves, at the first small dip in the
+voice.
 """
 
 from __future__ import annotations

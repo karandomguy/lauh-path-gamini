@@ -8,9 +8,7 @@ import { COACH, ENGINE, FAMILY } from "./track.js";
 const FLIGHT = 0.5; // seconds a word flies from the mouth to its place
 
 const WOOD = {
-  fresh: ["#f0d3a2", "#b98f5b", "#5b3b28"], // a word that may still change
   plain: ["#dba864", "#93602e", INK],
-  chipped: ["#b8674a", "#74331f", "#fff2de"],
   cracked: ["#dd4430", "#7f160d", "#fff"],
   gold: ["#ffd048", "#b87c0a", "#4a2a00"],
   silver: ["#e3eaee", "#909da7", "#26313a"],
@@ -34,7 +32,6 @@ export class World {
     this.day = 0;
     this.lastPuff = 0;
     this.voice = 0; // how loud the player is, from 0 to 1
-    this.teeter = 0; // 1 when the train has run out of track
     this.rockets = [];
     this.landing = []; // passengers on their way back
     this.floats = []; // points that rise from a mended plank
@@ -313,7 +310,7 @@ export class World {
       turn = since * 2.2;
       state = "cracked";
     }
-    const [face, edge, ink] = WOOD[state === "plain" && !plank.sure ? "fresh" : state];
+    const [face, edge, ink] = WOOD[state];
     c.save();
     c.translate(x, y + 27);
     c.rotate(turn);
@@ -373,7 +370,7 @@ export class World {
     track.coaches.forEach((who, i) => car(track.front - ENGINE - COACH * (i + 0.5), () => coach(c, this.people[who], track.travelled, t, crackAt ? 1 : Math.sin(t * 0.5 + i))));
     car(track.front - 110, () => {
       c.translate(-60, 0);
-      c.rotate(track.tipping * 0.13 + this.teeter * (0.05 + 0.03 * Math.sin(t * 7)));
+      c.rotate(track.tipping * 0.13);
       c.translate(170, 0);
       engine(c, track.travelled, night);
     });

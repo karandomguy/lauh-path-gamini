@@ -14,8 +14,6 @@ import re
 
 from .english import plain
 
-# Glue words. Asking Prism about them would be a waste.
-GLUE = {plain(w) for w in "है हैं हूँ था थी थे हो का की के को से में पर और या कि तो ही भी ने मैं हम वो वह ये यह उस इस एक जो सो नहीं हाँ जी मेरा मेरी मेरे मुझे हमें आप तुम क्या अब गया गई गए रहा रही रहे करना कर किया".split()}
 # What Hindi adds to a word: दफ़्तरों, चीज़ें, पहचानना, सँभालकर
 ENDINGS = {plain("क" + e)[1:] for e in "ों ें ो ी े ा ियाँ ियों ना ने नी ता ते ती कर ूँ ूँगा ूँगी ेंगे ेंगी ेगा ेगी िए िये या ये यी ई ए एँ ओं ात ाला ाने ाचा ाची ाचे ावर ांनी ांना ला त".split()}
 # Letters that many people say alike

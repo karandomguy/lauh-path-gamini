@@ -20,7 +20,7 @@ const pack = await load(asked ? `${asked}-IN` : (kept() ?? HINDI)).catch(() => l
 export const { code, languages, text } = pack;
 export const tales = Object.fromEntries(pack.tales.map((tale) => [tale.id, tale]));
 export const ENGLISH = text.english; // "Hindi", for the small print
-export const ours = code === HINDI; // Hindi has five stories and the last level, the others three stories
+export const ours = code === HINDI; // Hindi has five stories, the others three
 document.documentElement.lang = code.slice(0, 2);
 try {
   localStorage.setItem("lpg-lang", code);

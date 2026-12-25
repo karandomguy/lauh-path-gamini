@@ -12,8 +12,7 @@ const HANG = 0.8; // when time is up the engine hangs over the edge, because you
 class Plank {
   constructor(now) {
     this.born = now;
-    this.state = "plain"; // plain, chipped, cracked, gold, silver, lost
-    this.sure = false; // partial text can still change
+    this.state = "plain"; // plain, cracked, gold, silver, lost
     this.x = null; // left edge, where it is drawn
     this.home = 0; // left edge, where it belongs
     this.text = "";
@@ -65,20 +64,15 @@ export class Track {
 
   // ---------- words ----------
 
-  // Lay the words of one line. `from` is the mouth they fly out of. Returns the new planks.
-  words({ type, piece, words }, from = null) {
+  // Lay the words of one line, as far as it is spoken. `from` is the mouth they fly out of.
+  words({ piece, words }, from = null) {
     if (!this.pieces.has(piece)) this.pieces.set(piece, []);
-    const planks = this.pieces.get(piece), fresh = [];
+    const planks = this.pieces.get(piece);
     words.forEach(({ text }, i) => {
-      if (!planks[i]) fresh.push((planks[i] = Object.assign(new Plank(this.now), { from })));
-      const plank = planks[i];
-      plank.sure ||= type === "final";
-      if (!["gold", "silver", "lost"].includes(plank.state)) this.write(plank, text);
+      planks[i] ??= Object.assign(new Plank(this.now), { from });
+      if (!["gold", "silver", "lost"].includes(planks[i].state)) this.write(planks[i], text);
     });
-    // Final text can have fewer words than the guess had. Never pull a plank from under the train.
-    while (planks.length > words.length && planks.at(-1).home > this.front + 30) planks.pop();
     this.lay();
-    return fresh;
   }
 
   write(plank, text) {
@@ -101,19 +95,11 @@ export class Track {
     return this.planks.find((p) => p.slip === id);
   }
 
-  mark({ id, piece, at }, state) {
-    const plank = this.pieces.get(piece)?.[at], before = this.find(id);
-    if (!plank || plank === before) return plank;
-    if (before) Object.assign(before, { slip: undefined, state: "plain" });
-    return Object.assign(plank, { slip: id, state: before?.state === "gold" ? "gold" : state });
-  }
-
   // ---------- cracks ----------
 
   // An English word breaks its plank. The clock starts later, with start().
   break(about) {
-    const plank = this.mark(about, "cracked");
-    if (!plank) return null;
+    const plank = Object.assign(this.pieces.get(about.piece)[about.at], { slip: about.id, state: "cracked" });
     const crack = { ...about, plank, since: null, time: Infinity, hinted: false };
     this.cracks.push(crack);
     this.cracks.sort((a, b) => a.plank.home - b.plank.home);
@@ -121,10 +107,6 @@ export class Track {
   }
   start(crack, time) {
     Object.assign(crack, { since: this.now, time });
-  }
-  move(event) {
-    const plank = this.mark(event, this.find(event.id)?.state ?? "chipped"), crack = this.cracks.find((c) => c.id === event.id);
-    if (crack && plank) crack.plank = plank;
   }
   mend({ id, own }) {
     const plank = this.find(id), crack = this.cracks.find((c) => c.id === id);
@@ -135,11 +117,6 @@ export class Track {
     this.lay();
     this.cracks = this.cracks.filter((c) => c !== crack);
     return plank;
-  }
-  forgive({ id }) {
-    const plank = this.find(id);
-    if (plank && plank.state !== "lost") Object.assign(plank, { state: "plain", slip: undefined });
-    this.cracks = this.cracks.filter((c) => c.id !== id);
   }
 
   // ---------- platforms ----------

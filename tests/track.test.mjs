@@ -9,7 +9,7 @@ import { FAMILY, Track } from "../web/game/track.js";
 
 const STEP = 1 / 60;
 const track = () => new Track((text) => text.length * 14);
-const say = (t, text, type = "final", piece = 0) => t.words({ type, piece, words: text.split(" ").map((word) => ({ text: word })) });
+const say = (t, text, piece = 0) => t.words({ piece, words: text.split(" ").map((word) => ({ text: word })) });
 const run = (t, seconds, paused) => Array.from({ length: Math.round(seconds / STEP) }, () => t.step(STEP, paused)).flat();
 
 test("the train keeps its distance while Dadi is still talking", () => {
@@ -75,18 +75,11 @@ test("the train stops at a platform and the next story starts beyond it", () => 
   run(t, 9);
   assert.ok(t.arrived);
   t.depart();
-  const [plank] = say(t, "एक घने जंगल में");
+  say(t, "एक घने जंगल में");
+  const [plank] = t.planks;
   assert.ok(plank.home > at + 1000 && t.front < plank.home);
   run(t, 9);
   assert.ok(t.front > at + 1000, "it should be moving again");
-});
-
-test("partial text can shrink without pulling a plank from under the train", () => {
-  const t = track();
-  say(t, "एक दो तीन चार पाँच छह सात आठ", "partial");
-  run(t, 4);
-  say(t, "एक दो");
-  assert.ok(t.head > t.front);
 });
 
 // The same shape that /api/tales sends

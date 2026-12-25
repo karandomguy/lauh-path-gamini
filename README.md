@@ -19,7 +19,7 @@ It is also for people who are only starting:
 - The words you miss come back first in the next game, and your ticket counts the ones you know.
 - The very first word waits for you, and you can pause at any time.
 
-You can play in 10 languages: हिंदी, বাংলা, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, தமிழ், తెలుగు, ಕನ್ನಡ and മലയാളം. Hindi has all six levels. The other nine have the first three, each with its own grandmother, from Thakuma to Muthashi.
+You can play in 10 languages: हिंदी, বাংলা, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, தமிழ், తెలుగు, ಕನ್ನಡ and മലയാളം. Hindi has five stories. The other nine have three so far, each with its own grandmother, from Thakuma to Muthashi.
 
 Made for the Sarvam Year-End Hackathon 2026, in the track Learn a New Skill.
 
@@ -38,7 +38,6 @@ Any fitting word mends the track. Pure Hindi scores double, so पानी is g
 | 3 | The Tortoise and the Hare | 5 | 7 seconds | Two words can come at once |
 | 4 | Birbal's Khichdi | 6 | 6 seconds | A faster train |
 | 5 | Dadi's Own Story | 7 | 5 seconds | No letters to help you |
-| 6 | You tell the story | your own | 45 seconds | Your own English breaks the track, and silence costs a passenger too |
 
 If nobody falls off in a level, someone who did comes back. Dadi picks other words each time, and words you have not met come first.
 
@@ -54,7 +53,7 @@ bash run.sh
 
 It sets itself up, asks for your key once, and opens the game. The key stays in `.env`, which Git ignores.
 
-Dadi and the announcer have 889 lines in the ten languages, all recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
+Dadi and the announcer have 888 lines in the ten languages, all recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
 
 ```bash
 .venv/bin/python -m server.voice
@@ -67,15 +66,14 @@ While you play on your own computer, `recordings/diary.jsonl` notes what was sai
 | Product | Job in the game | Code |
 | --- | --- | --- |
 | **Bulbul v4 Flash** | Dadi, who says “एक घने forest में एक शेर सो रहा था” in one breath, and the station announcer | `server/voice.py` |
-| **Saaras v4**, realtime, codemix | Hears your answer while you are still saying it, and knows which words to expect. In the last level it writes your English in Latin letters, so the game knows what to break | `server/saaras.py` |
+| **Saaras v4**, realtime | Hears your answer while you are still saying it, and knows which words to expect | `server/saaras.py` |
 | **Sarvam Prism** | Decides whether a Hindi word that is not on our list means the same as the English one | `server/meaning.py` |
-| **Sarvam 105B** | In the last level, finds a Hindi word for any English you let slip, and knows that a name like Zomato needs none | `server/words.py` |
 
 ### Is the answer right?
 
 The Hindi list has about 250 answers for 44 words, and each other language has about 100 for 22. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count. The Indian scripts share one plan in Unicode, so the same rules know that காட்டில் is காடு (`server/match.py`). That needs no network, so a listed word counts while you are still saying it. If you find a word we did not think of, Prism decides. If you are wrong, you hear about it and try again (`server/quiz.py`).
 
-The microphone only sends sound while a word is waiting, or while the story is yours.
+The microphone only sends sound while a word is waiting.
 
 ### How does a word sound?
 
@@ -84,19 +82,6 @@ The same shared plan lets one small table spell all ten languages in English let
 ### When does Dadi say each word?
 
 The track should break exactly when she says “forest”, but Bulbul sends sound without word timings. So the game looks for the pauses in her voice, matches them to the commas in the line, and shares out the talking between two pauses by the length of the words (`web/game/timing.js`).
-
-### Did you say something in English?
-
-In the last level, two signals mark a word as English, because each covers the other's weak spot.
-
-| Signal | Covers | When |
-| --- | --- | --- |
-| Latin letters in codemix text | Any English word | A moment later, in final text |
-| A list of everyday English words in Indian script, such as “ऑफिस” | Common words | While you are still speaking, in partial text |
-
-Final text only arrives when a piece of speech ends, and a player who is trying not to stop talking gives no long pauses. So the server ends each piece itself, at the first small dip in the voice (`Cutter` in `server/saaras.py`).
-
-People who speak two languages slip every few seconds. If each slip were dangerous, nobody would reach the end. So only one crack is dangerous at a time, and the others are just counted (`server/referee.py`).
 
 ## Put it online
 
@@ -129,7 +114,7 @@ The stories are in `data/tales`, one file for each language, and everything else
 एक घने {जंगल|forest} में एक शेर सो रहा था।
 ```
 
-Under each story is a list of other answers that count. A star marks the purest words, which score double. The words for the last level are in `data/own/hi-IN.json`. The nine newer languages have not been checked by someone who grew up with them, so if your grandmother has a better word, please send a pull request.
+Under each story is a list of other answers that count. A star marks the purest words, which score double. The nine newer languages have not been checked by someone who grew up with them, so if your grandmother has a better word, please send a pull request.
 
 ## Tests
 

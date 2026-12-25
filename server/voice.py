@@ -38,8 +38,6 @@ def script(language: str) -> dict[str, tuple[str, str]]:
     lines = {f"praise-{i}": ("dadi", praise) for i, praise in enumerate(text["praise"], 1)}
     lines |= {"pure": ("dadi", text["pureVoice"]), "first": ("dadi", text["firstDone"])}
     lines |= {f"gone-{who}": ("announcer", fell) for who, fell in text["fell"].items()}
-    if "yoursVoice" in text:
-        lines["yours"] = ("dadi", text["yoursVoice"])
     for tale in tales(language).values():
         lines[f"title-{tale.id}"] = ("dadi", f"{tale.title}!")
         for i in range(len(tale.lines)):

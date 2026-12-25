@@ -10,8 +10,6 @@ export const LEVELS = [
   { tale: "dadi", words: 7, pairs: 2, seconds: 5, letters: [], last: "train", day: [1, 1.36],
     rule: "No more letters to help you!" },
 ];
-// The last level: you tell the story. Your own English cracks the track, and silence costs a passenger too.
-export const YOURS = { seconds: 45, time: 6, letters: [0.5], silence: 2.4, day: [1.36, 2.1] };
 export const EXTRA = 3; // more seconds for the second word of a pair
 
 const shuffled = (list, random) => list.map((item) => [random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);

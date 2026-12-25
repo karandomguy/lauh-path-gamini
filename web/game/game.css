@@ -140,7 +140,7 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
 #ticket .place { margin-bottom: 16px; }
 #ticket table { width: 100%; margin: 14px 0 18px; border-collapse: collapse; }
 #ticket th { padding: 0 4px 5px; text-align: left; font-weight: 500; font-size: 15px; line-height: 1.15; opacity: 0.75; }
-#ticket td { padding: 5px 4px; border-top: 1.5px solid #dcc58f; }
+#ticket td { padding: 5px 7px 5px 4px; border-top: 1.5px solid #dcc58f; }
 #ticket td:nth-child(2), #ticket td:nth-child(3) { font-weight: 700; font-size: 20px; }
 #ticket td:nth-child(3) { color: #a3560c; }
 #ticket td:nth-child(2) { white-space: nowrap; }

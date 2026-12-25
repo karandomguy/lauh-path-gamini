@@ -1,5 +1,6 @@
 import asyncio
 import re
+from types import SimpleNamespace as Thing
 
 import pytest
 
@@ -10,9 +11,20 @@ from server.saaras import Heard, Word
 from server.tale import MEANING, languages, screen_text, tales
 from server.voice import READY, script
 
-from .test_referee import FakeClient
-
 TALES, SCRIPT = tales("hi-IN"), script("hi-IN")
+
+
+class FakeClient:
+    """Answers like Prism, from a small table."""
+
+    def __init__(self, same: dict | None = None):
+        self.same, self.asked = same or {}, []
+        self.decisions = Thing(create=self.decide)
+
+    async def decide(self, model, state, questions):
+        owns = {k: q["instructions"].split("«")[1].split("»")[0] for k, q in questions.items()}
+        self.asked += owns.values()
+        return Thing(answers={k: Thing(noul=0.9 if self.same.get(state["english_word"]) == own else 0.1) for k, own in owns.items()})
 
 
 @pytest.mark.parametrize("tale", [pytest.param(tale, id=f"{code}-{tale.id}") for code in languages() for tale in tales(code).values()])

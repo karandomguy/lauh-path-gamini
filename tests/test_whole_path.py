@@ -102,20 +102,6 @@ def test_a_take_is_scored_compared_and_kept(server, tmp_path):
     assert {"said", "result", "settings"} <= kept.keys()
 
 
-def test_a_ride_cracks_the_track_and_the_own_word_mends_it(server, tmp_path):
-    messages = asyncio.run(speak(server.replace("/ws/talk", "/ws/ride")))
-    news = [m for m in messages if m["type"] not in ("ready", "partial", "final", "done")]
-    assert [(m["type"], m["english"]) for m in news] == [("crack", "office"), ("chip", "niece"), ("mend", "office")]
-    assert news[0]["hint"] == news[2]["own"] == "दफ़्तर"
-    assert messages[-1] == {
-        "type": "done",
-        "own": 5,
-        "slips": [{"english": "office", "own": "दफ़्तर", "state": "mended"}, {"english": "niece", "own": "भतीजी", "state": "counted"}],
-    }
-    notes = [json.loads(line) for line in (tmp_path / "kept" / "diary.jsonl").read_text("utf-8").splitlines()]
-    assert {"level", "heard", "crack", "105b", "mend", "done"} <= {note["what"] for note in notes}
-
-
 def test_dadi_asks_and_the_player_answers(server):
     """Listed words, a word only Prism knows, and a wrong one."""
 
