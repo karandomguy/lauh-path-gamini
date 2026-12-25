@@ -281,14 +281,23 @@ function offerTaps() {
 
 function hear(news) {
   if (!game) return;
+  if (news.type === "heard") game.heard = news;
   if (news.type === "right") return right(news);
+  if (news.type === "means") return lesson(news);
   // While Dadi is still talking, what we hear may be her own voice from the speakers.
   if (scene !== "ask" || !track.cracks.length) return;
   if (news.type === "heard") return ear.heard(news.text);
   if (track.now < game.asking + 1) return;
-  if (news.type === "means") return ear.wrong(news.text, `(${spelled(news.text, code)}) means “${news.means}”`, `Not “${track.cracks[0].english}”. Try again!`);
   if (news.type === "english") ear.wrong(news.text, "is English", `Say it in ${ENGLISH}!`), sound.wrong();
   if (news.type === "wrong") ear.wrong(news.text, "", "Not that. Try again!"), sound.wrong();
+}
+
+// What the wrong word means. If you were quicker than Dadi, it waits until she has finished.
+async function lesson({ text: own, means }) {
+  const mine = game, [open] = track.cracks, { heard } = mine;
+  if (!open) return;
+  await until(() => scene === "ask" && track.now > mine.asking + 1);
+  if (game === mine && track.cracks[0] === open && mine.heard === heard) ear.wrong(own, `(${spelled(own, code)}) means “${means}”`, `Not “${open.english}”. Try again!`);
 }
 
 function right({ id, own }) {
