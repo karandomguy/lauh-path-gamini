@@ -1,0 +1,7 @@
+/* Baloo 2 and Yatra One, both under the SIL Open Font License. */
+@font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-2-devanagari-500-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D; }
+@font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-2-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-2-devanagari-700-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D; }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-2-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Yatra One"; src: url(fonts/yatra-one-devanagari-400-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D; }
+@font-face { font-family: "Yatra One"; src: url(fonts/yatra-one-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }

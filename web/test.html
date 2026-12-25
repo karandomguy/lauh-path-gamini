@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track test, Lauh Path Gamini</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>लौह पथ गामिनी</h1>Track test</header>
+<main>
+  <p class="trouble" id="trouble" role="alert" hidden></p>
+
+  <section id="start">
+    <h2>Does Sarvam catch English words fast enough to run a train on?</h2>
+    <p>Speak the way you normally do, and don't slow down. Your recording stays on this computer. Only Sarvam hears it.</p>
+    <div class="row">
+      <button id="read">Read 14 sentences</button>
+      <button id="free" class="plain">Talk for a minute</button>
+      <button id="meanings" class="plain">Check meanings</button>
+    </div>
+    <div class="row">
+      <label for="language">Language</label>
+      <select id="language">
+        <option value="hi-IN">Hindi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option>
+        <option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option>
+        <option value="or-IN">Odia</option><option value="pa-IN">Punjabi</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option>
+      </select>
+      <span class="quiet">Reading is in Hindi. Talking works in all of them.</span>
+    </div>
+    <div id="prism" aria-live="polite"></div>
+  </section>
+
+  <section id="live" hidden>
+    <p id="sentence" aria-live="polite"></p>
+    <div id="level"><i></i></div>
+    <div class="track" id="track"></div>
+    <div class="row"><button id="next">Next</button><span class="quiet" id="count"></span></div>
+  </section>
+
+  <section id="fix" hidden>
+    <h2>Fix the mistakes</h2>
+    <p>Red means Sarvam called it English. Tap a word to change it, then score it.</p>
+    <div class="track" id="words"></div>
+    <div class="row"><button id="fixed">Score it</button></div>
+  </section>
+
+  <section id="result" hidden aria-live="polite">
+    <p id="verdict"></p>
+    <ul id="signals"></ul>
+    <div id="misses"></div>
+    <div class="row">
+      <button id="compare">Compare 5 settings</button>
+      <button id="copy" class="plain">Copy result</button>
+      <button id="again" class="plain">Test again</button>
+    </div>
+    <div class="scroll" id="settings"></div>
+  </section>
+</main>
+<script type="module" src="test.js"></script>
+</body>
+</html>
