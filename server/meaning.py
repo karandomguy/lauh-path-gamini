@@ -5,6 +5,7 @@ questions with a probability instead of text, so there is nothing to parse and t
 answer comes back fast enough for a game. Several words can go in one request.
 
 If the word was wrong, Sarvam 105B says what it does mean, so you learn from it.
+Both are served by Sarvam Token Factory.
 """
 
 from __future__ import annotations
@@ -64,7 +65,7 @@ async def in_english(client: AsyncSarvamAI, language: str, own: str) -> tuple[st
                 return english, False
     if (language, own) not in translated:
         with diary.timed("105b", own=own) as facts:
-            reply = await client.chat.completions(
+            reply = await client.chat.completions_v2(
                 model="sarvam-105b",
                 messages=[
                     {"role": "system", "content": TRANSLATE.format(language=screen_text(language)["english"])},

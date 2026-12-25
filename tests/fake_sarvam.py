@@ -126,7 +126,7 @@ async def prism(body: dict) -> dict:
     return {"model": "sarvam-prism", "answers": answers, "usage": {"input_tokens": 90, "output_tokens": 0}}
 
 
-@app.post("/v1/chat/completions")
+@app.post("/v2/chat/completions")
 async def chat(body: dict) -> dict:
     assert body["model"] == "sarvam-105b" and body["response_format"] == {"type": "json_object"}
     assert body["reasoning_effort"] is None, 'the real one refuses "none"'

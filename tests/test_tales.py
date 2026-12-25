@@ -21,7 +21,7 @@ class FakeClient:
     def __init__(self, same: dict | None = None, means: dict | None = None):
         self.same, self.means, self.asked = same or {}, means or {}, []
         self.decisions = Thing(create=self.decide)
-        self.chat = Thing(completions=self.translate)
+        self.chat = Thing(completions_v2=self.translate)
 
     async def translate(self, messages, **_):
         return Thing(choices=[Thing(message=Thing(content=json.dumps({"means": self.means.get(messages[-1]["content"])})))])
