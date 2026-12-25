@@ -160,7 +160,7 @@ def test_the_game_goes_on_if_the_expected_words_are_refused(server, monkeypatch)
 
 def test_dadi_only_says_her_own_lines(server):
     def ask(name: str) -> str:
-        with urlopen(server.replace("ws:", "http:").replace("/ws/talk", f"/api/voice/{name}")) as reply:
+        with urlopen(server.replace("ws:", "http:").replace("/ws/talk", f"/voice/{name}.mp3")) as reply:
             return reply.headers["Content-Type"]
 
     assert ask("crow-1-water") == ask("gone-sharma") == "audio/mpeg"

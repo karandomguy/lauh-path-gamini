@@ -16,15 +16,20 @@
   <p class="idea">दादी की अंग्रेज़ी पटरी तोड़ेगी। तुम्हारी हिंदी उसे जोड़ेगी। <small lang="en">Dadi's English breaks the track. Your Hindi fixes it.</small></p>
   <ol>
     <li><canvas></canvas><b>दादी कहानी में अंग्रेज़ी शब्द बोलें</b><small lang="en">Dadi slips an English word into her story</small></li>
-    <li><canvas></canvas><b>तुम वही शब्द हिंदी में बोलो</b><small lang="en">You say that word in Hindi, out loud</small></li>
+    <li>
+      <canvas></canvas>
+      <b class="by-voice">तुम वही शब्द हिंदी में बोलो</b><small class="by-voice" lang="en">You say that word in Hindi, out loud</small>
+      <b class="by-tap">तुम वही शब्द हिंदी में चुनो</b><small class="by-tap" lang="en">You pick that word in Hindi</small>
+    </li>
     <li><canvas></canvas><b>पटरी जुड़े, गाड़ी चले</b><small lang="en">The track is fixed and the train rolls on</small></li>
   </ol>
   <p class="late">देर हुई, तो कोई गाड़ी से गिर जाएगा! <small lang="en">Too slow, and someone falls off!</small></p>
   <p id="trouble" role="alert" hidden></p>
   <div class="buttons">
-    <button id="talk">खेलो <small lang="en">Play</small></button>
-    <button id="tap" class="plain">बिना बोले खेलो <small lang="en">Play without talking</small></button>
+    <button id="talk" class="by-voice">खेलो <small lang="en">Play</small></button>
+    <button id="tap"><span class="by-voice">बिना बोले खेलो <small lang="en">Play without talking</small></span><span class="by-tap">खेलो <small lang="en">Play</small></span></button>
   </div>
+  <p class="soon by-tap">जल्द आ रहा है: अपनी आवाज़ से खेलो! <small lang="en">Coming soon: play it with your voice</small></p>
   <nav id="levels"></nav>
 </main>
 

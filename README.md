@@ -60,6 +60,10 @@ Our list has about 250 answers for 44 words. They are compared by sound, so ब�
 
 The microphone only sends sound while a word is waiting, or while the story is yours.
 
+### When does Dadi say each word?
+
+The track should break exactly when she says “forest”, but Bulbul sends sound without word timings. So the game looks for the pauses in her voice, matches them to the commas in the line, and shares out the talking between two pauses by the length of the words (`web/game/timing.js`).
+
 ### Did you say something in English?
 
 In the last level, two signals mark a word as English, because each covers the other's weak spot.
@@ -72,6 +76,16 @@ In the last level, two signals mark a word as English, because each covers the o
 Final text only arrives when a piece of speech ends, and a player who is trying not to stop talking gives no long pauses. So the server ends each piece itself, at the first small dip in the voice (`Cutter` in `server/saaras.py`).
 
 People who speak two languages slip every few seconds. If each slip were dangerous, nobody would reach the end. So only one crack is dangerous at a time, and the others are just counted (`server/referee.py`).
+
+## The button version
+
+The five stories also work without a microphone, a server or a key. This builds them into a folder that any web host can serve:
+
+```bash
+python3 -m server.site site
+```
+
+`.github/workflows/page.yml` does the same on every push and publishes the result with GitHub Pages.
 
 ## Better stories, better words
 

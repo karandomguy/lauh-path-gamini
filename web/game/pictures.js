@@ -1,5 +1,5 @@
 // The three pictures on the title board. Together they are the whole game:
-// Dadi says it in English, you say it in Hindi, and the track is fixed.
+// Dadi says it in English, you say or tap it in Hindi, and the track is fixed.
 import { INK, box, line, oval } from "./pen.js";
 import { Person } from "./people.js";
 import { engine } from "./train.js";
@@ -102,7 +102,31 @@ const PICTURES = [
   },
 ];
 
-export function drawPictures(canvases, t) {
+function button(c, x, y, wide, text, down) {
+  if (!down) box(c, x, y + 5, wide, 42, 10, "#93660a", 0);
+  box(c, x, y + (down ? 5 : 0), wide, 42, 10, "#ffc629", 3);
+  c.fillStyle = INK;
+  c.font = "400 25px 'Yatra One'";
+  c.textAlign = "center";
+  c.fillText(text, x + wide / 2, y + 30 + (down ? 5 : 0));
+}
+
+// The second picture for people who tap
+function tapping(c, t) {
+  const k = (t % 1.8) / 1.8, down = k > 0.5 && k < 0.7, away = Math.min(1, Math.abs(k - 0.6) / 0.34);
+  button(c, 14, 6, 92, "कंकड़", false);
+  button(c, 62, 60, 100, "उपाय", down);
+  c.save();
+  c.translate(132 + away * 14, 91 + away * 9);
+  c.rotate(-0.3);
+  box(c, -13, 12, 34, 26, 10, "#fffaf0", 3);
+  box(c, -6.5, -12, 13, 38, 6.5, "#fffaf0", 3);
+  c.fillStyle = "#fffaf0";
+  c.fillRect(-4.5, 12, 22, 14);
+  c.restore();
+}
+
+export function drawPictures(canvases, t, taps = false) {
   const sharp = Math.min(2, devicePixelRatio || 1);
   canvases.forEach((canvas, i) => {
     const wide = canvas.clientWidth, tall = (wide * 140) / 200;
@@ -113,6 +137,6 @@ export function drawPictures(canvases, t) {
     c.clearRect(0, 0, canvas.width, canvas.height);
     c.scale((wide * sharp) / 200, (wide * sharp) / 200);
     c.lineCap = c.lineJoin = "round";
-    PICTURES[i](c, t);
+    (taps && i === 1 ? tapping : PICTURES[i])(c, t);
   });
 }

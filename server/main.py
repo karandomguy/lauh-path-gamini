@@ -36,12 +36,12 @@ async def sarvam_error(_, error: SarvamError) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, 502)
 
 
-@app.get("/api/tales")
+@app.get("/api/tales.json")
 def all_tales() -> list[dict]:
     return [tale.shown() for tale in tales(LANGUAGE).values()]
 
 
-@app.get("/api/voice/{name}")
+@app.get("/voice/{name}.mp3")
 async def say(name: str) -> Response:
     if name not in voice.SCRIPT:
         raise HTTPException(404)
