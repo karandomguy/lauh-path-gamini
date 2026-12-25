@@ -1,18 +1,33 @@
 # लौह पथ गामिनी (Lauh Path Gamini)
 
+**You always say it in English. Learn it in your own language.** [Play it now](https://karandomguy.github.io/lauh-path-gamini/), or [watch it played by voice](https://x.com/karandomguy/status/2136424332037623935).
+
 Dadi has just learned English. She tells you her old stories, and every English word she slips in breaks the railway track. Say that word in your own language, out loud, before the train gets there. If you are late, someone from the family leaves by parachute.
 
-![Dadi has said “palace” and “heat”, and both words have broken the track](docs/crack.jpg)
+![Dadi has said “king” and “challenge”, and both words have broken the track](docs/crack.jpg)
 
-Made for the Sarvam Year-End Hackathon 2026, in the track Learn a New Skill. The skill is one that many of us are losing: finding our own word when the English one comes first.
+## Why it matters
+
+Many of us speak our mother tongue with an English word in every sentence. We say “idea” and “help” and “mistake” to our own grandmothers. We usually know the other word. It just does not come in time, and a word that is never used is a word that the next family will not hear.
+
+A word list does not fix that, because the hard part is not knowing the word but finding it while you talk. So this game asks for it the way life does: in the middle of a story, out loud, with a train coming.
+
+It is also for people who are only starting:
+
+- Every word shows how it sounds in English letters, so you can play without reading the script: पानी, *paani*.
+- Dadi's line is shown in English while she speaks, so you follow the story and not only the word.
+- The words you miss come back first in the next game, and your ticket counts the ones you know.
+- The very first word waits for you, and you can pause at any time.
 
 You can play in 10 languages: हिंदी, বাংলা, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, தமிழ், తెలుగు, ಕನ್ನಡ and മലയാളം. Hindi has all six levels. The other nine have the first three, each with its own grandmother, from Thakuma to Muthashi.
 
+Made for the Sarvam Year-End Hackathon 2026, in the track Learn a New Skill.
+
 ## Play
 
-| The whole game on one board | Too late | Home |
+| The whole game on one board, and you can try it there | Too late | Home |
 | --- | --- | --- |
-| ![The title shows the game in three pictures](docs/title.jpg) | ![Papa floats down under a parachute](docs/lost.jpg) | ![Fireworks, and a ticket with the words you met](docs/home.jpg) |
+| ![The title shows the game in three pictures, and the second one can be played](docs/title.jpg) | ![Sharma ji floats down under a parachute](docs/lost.jpg) | ![Fireworks, and a ticket with the words you met, here in Tamil](docs/home.jpg) |
 
 Any fitting word mends the track. Pure Hindi scores double, so पानी is good and जल is better. After an everyday word you see the pure one for next time.
 
@@ -27,7 +42,7 @@ Any fitting word mends the track. Pure Hindi scores double, so पानी is g
 
 If nobody falls off in a level, someone who did comes back. Dadi picks other words each time, and words you have not met come first.
 
-Can't talk aloud right now? **बिना बोले खेलो** plays the stories with taps. That version is also online: [play it here](https://karandomguy.github.io/lauh-path-gamini/).
+Can't talk aloud right now? **Play without talking** plays the stories with taps. That is the version [online](https://karandomguy.github.io/lauh-path-gamini/) today. The voice version needs a server, and runs on your own computer with the steps below. If the connection breaks in the middle of a story, the game goes on with taps too.
 
 ## Run it
 
@@ -37,7 +52,7 @@ You need Python 3.10 or newer, Chrome and a [Sarvam API key](https://dashboard.s
 bash run.sh
 ```
 
-It sets itself up, asks for your key once, and opens the game. The key stays in `.env`, which Git ignores. Open `http://localhost:8000/?levels=all` to start from any level.
+It sets itself up, asks for your key once, and opens the game. The key stays in `.env`, which Git ignores.
 
 Dadi and the announcer have 889 lines in the ten languages, all recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
 
@@ -61,6 +76,10 @@ While you play on your own computer, `recordings/diary.jsonl` notes what was sai
 The Hindi list has about 250 answers for 44 words, and each other language has about 100 for 22. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count. The Indian scripts share one plan in Unicode, so the same rules know that காட்டில் is காடு (`server/match.py`). That needs no network, so a listed word counts while you are still saying it. If you find a word we did not think of, Prism decides. If you are wrong, you hear about it and try again (`server/quiz.py`).
 
 The microphone only sends sound while a word is waiting, or while the story is yours.
+
+### How does a word sound?
+
+The same shared plan lets one small table spell all ten languages in English letters, and each script only adds its habits: the silent “a” of the north, the “o” of Bengali, and Tamil's க, which is *k* or *g* depending on its neighbours (`web/game/sounds.js`).
 
 ### When does Dadi say each word?
 
@@ -91,7 +110,7 @@ python3 -m server.site site
 
 ## Better stories, better words
 
-The stories are in `data/tales`, one file for each language, and everything else on the screen is in `data/text`. Those two files are all that a new language needs. A line of a story looks like this:
+The stories are in `data/tales`, one file for each language, and everything else on the screen is in `data/text`. Those two files are all that a new language needs. What each line means in English is in `data/meaning.json`, once for all languages. A line of a story looks like this:
 
 ```text
 एक घने {जंगल|forest} में एक शेर सो रहा था।
