@@ -42,7 +42,7 @@ Any fitting word mends the track. Pure Hindi scores double, so पानी is g
 
 If nobody falls off in a level, someone who did comes back. Dadi picks other words each time, and words you have not met come first.
 
-Can't talk aloud right now? **Play without talking** plays the stories with taps. That is the version [online](https://karandomguy.github.io/lauh-path-gamini/) today. The voice version needs a server, and runs on your own computer with the steps below. If the connection breaks in the middle of a story, the game goes on with taps too.
+Play it [online](https://karandomguy.github.io/lauh-path-gamini/), in Chrome, and let it use your microphone. Can't talk aloud right now? **Play without talking** plays the stories with taps. If the connection breaks in the middle of a story, the game goes on with taps too.
 
 ## Run it
 

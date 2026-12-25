@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -m server.site site
         env:
-          VOICE_SERVER: ""
+          VOICE_SERVER: https://lauh-path-gamini-sajxyty2ga-el.a.run.app
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
