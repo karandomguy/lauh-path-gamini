@@ -1,0 +1,136 @@
+// The rules of the track and the levels, without a browser. Run with: node --test tests/track.test.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { LEVELS, choices, pace, pick, points, purest } from "../web/game/levels.js";
+import { FAMILY, Track } from "../web/game/track.js";
+
+const STEP = 1 / 60;
+const track = () => new Track((text) => text.length * 14);
+const say = (t, text, type = "final", piece = 0) => t.words({ type, piece, words: text.split(" ").map((word) => ({ text: word })) });
+const run = (t, seconds, paused) => Array.from({ length: Math.round(seconds / STEP) }, () => t.step(STEP, paused)).flat();
+
+test("the train keeps its distance while Dadi is still talking", () => {
+  const t = track();
+  say(t, "एक बार की बात है एक कौए को water चाहिए था");
+  const crack = t.break({ id: 0, piece: 0, at: 8, english: "water" });
+  assert.deepEqual(run(t, 20), []);
+  assert.ok(crack.plank.home - t.front >= 329, "it should wait");
+});
+
+test("it reaches the crack when the time is up, and hangs there before anyone is lost", () => {
+  const t = track();
+  say(t, "एक बार की बात है एक कौए को water चाहिए था");
+  t.start(t.break({ id: 0, piece: 0, at: 8, english: "water" }), 8);
+  assert.deepEqual(run(t, 7.9), []);
+  assert.ok(t.crack.plank.x - t.front < 40 && t.front < t.crack.plank.x, "it should be at the edge by now, but not past it");
+  assert.deepEqual(run(t, 0.8), []);
+  assert.ok(t.tipping > 0.8);
+  const [lost] = run(t, 0.2);
+  assert.deepEqual([lost.type, lost.who, t.coaches], ["lost", FAMILY.at(-1), FAMILY.slice(0, -1)]);
+});
+
+test("a word found alone turns gold, with a hint silver, and nobody is lost", () => {
+  for (const hinted of [false, true]) {
+    const t = track();
+    say(t, "मुझे idea सूझा");
+    const crack = t.break({ id: 0, piece: 0, at: 1, english: "idea" });
+    t.start(crack, 6);
+    run(t, 2);
+    crack.hinted = hinted;
+    const plank = t.mend({ id: 0, own: "उपाय" });
+    assert.deepEqual([plank.state, plank.text, t.crack], [hinted ? "silver" : "gold", "उपाय", null]);
+    assert.equal(run(t, 12).length, 0);
+  }
+});
+
+test("two cracks are met one after the other, and the second clock rests while someone falls", () => {
+  const t = track();
+  say(t, "ठंडे pond में रात भर खड़े रहो और prize पाओ");
+  const two = [t.break({ id: 1, piece: 0, at: 8, english: "prize" }), t.break({ id: 0, piece: 0, at: 1, english: "pond" })];
+  t.start(two[1], 6);
+  t.start(two[0], 9);
+  assert.equal(t.crack.id, 0, "the nearest comes first");
+  assert.deepEqual(run(t, 7).map((e) => e.crack.id), [0]);
+  const before = t.left(two[0]);
+  run(t, 3, true);
+  assert.ok(Math.abs(t.left(two[0]) - before) < 0.01);
+  assert.deepEqual(run(t, 3.2).map((e) => e.crack.id), [1]);
+});
+
+test("Dadi is never lost: the fifth miss ends the game", () => {
+  const t = track();
+  const ends = FAMILY.map(() => t.lose({}).type);
+  assert.deepEqual(ends, ["lost", "lost", "lost", "lost", "over"]);
+  assert.deepEqual(t.coaches, ["dadi"]);
+});
+
+test("the train stops at a platform and the next story starts beyond it", () => {
+  const t = track();
+  say(t, "एक बार की बात है एक कौए को पानी चाहिए था");
+  run(t, 3);
+  const at = t.arrive();
+  run(t, 9);
+  assert.ok(t.arrived);
+  t.depart();
+  const [plank] = say(t, "एक घने जंगल में");
+  assert.ok(plank.home > at + 1000 && t.front < plank.home);
+  run(t, 9);
+  assert.ok(t.front > at + 1000, "it should be moving again");
+});
+
+test("partial text can shrink without pulling a plank from under the train", () => {
+  const t = track();
+  say(t, "एक दो तीन चार पाँच छह सात आठ", "partial");
+  run(t, 4);
+  say(t, "एक दो");
+  assert.ok(t.head > t.front);
+});
+
+// The same shape that /api/tales sends
+const tales = Object.fromEntries(
+  JSON.parse(readFileSync(new URL("../data/tales/hi-IN.json", import.meta.url), "utf-8")).map((t) => {
+    const accepts = {}, pure = [];
+    const plain = (own) => (own.endsWith("*") && pure.push(own.slice(0, -1)), own.replace("*", ""));
+    const lines = t.lines.map((line) =>
+      [...line.matchAll(/\{([^|]+)\|([^}]+)\}|[^\s{]+/g)].map(([word, own, english]) => (own ? ((accepts[english] = [own, ...t.also[english]].map(plain)), { text: accepts[english][0], english }) : { text: word })),
+    );
+    return [t.id, { ...t, lines, accepts, pure }];
+  }),
+);
+
+test("every level asks for as many words as it promises, with its pairs, and never the same way twice", () => {
+  for (const level of LEVELS) {
+    const seen = new Set();
+    for (let n = 0; n < 60; n++) {
+      const lines = pick(tales[level.tale], level), asked = lines.map((l) => l.words.filter((w) => w.english).map((w) => w.english));
+      assert.equal(asked.flat().length, level.words, level.tale);
+      assert.equal(asked.filter((a) => a.length > 1).length, level.pairs, level.tale);
+      if (level.first) assert.equal(asked.flat()[0], level.first);
+      if (level.last) assert.equal(asked.flat().at(-1), level.last);
+      seen.add(asked.flat().join());
+    }
+    assert.ok(seen.size > 2, `${level.tale} should vary`);
+  }
+});
+
+test("words you have not met come first", () => {
+  const met = new Set(["empty", "idea", "stones"]);
+  for (let n = 0; n < 20; n++) assert.deepEqual(pick(tales.crow, LEVELS[0], met).flatMap((l) => l.words.flatMap((w) => w.english ?? [])), ["water", "garden", "hard work"]);
+});
+
+test("the voice file, the timing and the buttons fit the line", () => {
+  const line = pick(tales.crow, LEVELS[0])[0];
+  assert.equal(line.voice, "crow-1-water");
+  const starts = pace(line.words, 4);
+  assert.ok(starts[0] === 0 && starts.every((s, i) => !i || s > starts[i - 1]) && starts.at(-1) < 4);
+  for (const [english, wanted] of [["idea", ["उपाय"]], ["water", ["पानी", "जल"]]]) {
+    const buttons = choices(tales.crow, english);
+    assert.ok(wanted.every((w) => buttons.includes(w)) && new Set(buttons).size === wanted.length + 2);
+  }
+});
+
+test("pure Hindi scores double", () => {
+  assert.deepEqual([purest(tales.crow, "water"), purest(tales.crow, "idea"), purest(tales.dadi, "moustache")], ["जल", "उपाय", undefined]);
+  assert.deepEqual([points(1, false), points(1, true), points(-0.1, false)], [100, 200, 50]);
+});

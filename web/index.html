@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>लौह पथ गामिनी</title>
+<meta name="description" content="Dadi's English breaks the track. Your Hindi fixes it.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="game/game.css">
+</head>
+<body>
+<canvas id="picture"></canvas>
+
+<main id="title" class="board">
+  <h1>लौह पथ गामिनी</h1>
+  <p class="idea">दादी की अंग्रेज़ी पटरी तोड़ेगी। तुम्हारी हिंदी उसे जोड़ेगी। <small lang="en">Dadi's English breaks the track. Your Hindi fixes it.</small></p>
+  <ol>
+    <li><canvas></canvas><b>दादी कहानी में अंग्रेज़ी शब्द बोलें</b><small lang="en">Dadi slips an English word into her story</small></li>
+    <li><canvas></canvas><b>तुम वही शब्द हिंदी में बोलो</b><small lang="en">You say that word in Hindi, out loud</small></li>
+    <li><canvas></canvas><b>पटरी जुड़े, गाड़ी चले</b><small lang="en">The track is fixed and the train rolls on</small></li>
+  </ol>
+  <p class="late">देर हुई, तो कोई गाड़ी से गिर जाएगा! <small lang="en">Too slow, and someone falls off!</small></p>
+  <p id="trouble" role="alert" hidden></p>
+  <div class="buttons">
+    <button id="talk">खेलो <small lang="en">Play</small></button>
+    <button id="tap" class="plain">बिना बोले खेलो <small lang="en">Play without talking</small></button>
+  </div>
+  <nav id="levels"></nav>
+</main>
+
+<section id="card" hidden></section>
+<div id="questions" aria-live="assertive"></div>
+<p id="banner" aria-live="polite" hidden></p>
+<p id="announcer" aria-live="assertive" hidden></p>
+<div id="choices" hidden></div>
+<div id="ear" hidden>
+  <span class="mic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/></svg></span>
+  <span class="said"></span>
+</div>
+<section id="ticket" hidden></section>
+
+<script type="module" src="game/main.js"></script>
+</body>
+</html>

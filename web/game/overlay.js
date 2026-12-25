@@ -1,0 +1,124 @@
+// What floats above the picture: who is still on board, how far you have come,
+// and Dadi showing off her English.
+import { INK, box, clamp, line, oval } from "./pen.js";
+import { LAST_WORDS } from "./people.js";
+import { FAMILY } from "./track.js";
+
+const RED = "#c9301f";
+
+// `route` is { at, stops }: 1.5 means halfway through the second level.
+export function hud(c, world, track, { score, route }, t) {
+  const { narrow, w, people } = world, r = narrow ? 17 : 27, gap = narrow ? 39 : 63, y = narrow ? 28 : 46;
+  FAMILY.forEach((who, i) => {
+    const x = (narrow ? 24 : 46) + i * gap, here = track.coaches.includes(who);
+    c.save();
+    oval(c, x, y, r + 3, r + 3, here ? "#e8b03a" : "#6d655c", 2.5);
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.clip();
+    c.fillStyle = here ? "#bfe0d6" : "#4b4550";
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+    c.translate(x, y + r * 0.16);
+    c.scale(r / 98, r / 98);
+    people[who].draw(c, t, 0.4);
+    if (!here) (c.fillStyle = "rgba(30, 20, 44, 0.62)"), c.fillRect(-160, -160, 320, 340);
+    c.restore();
+    if (!here) {
+      c.save();
+      c.translate(x, y);
+      c.scale(r / 27, r / 27);
+      c.beginPath();
+      c.arc(0, -2, 15, Math.PI, 0);
+      c.quadraticCurveTo(7, -7, 0, -2);
+      c.quadraticCurveTo(-7, -7, -15, -2);
+      c.fillStyle = "#fff4d8";
+      c.fill();
+      for (const at of [-14, 0, 14]) line(c, [at, -2, 0, 15], 1.8, "#fff4d8");
+      c.restore();
+    }
+  });
+
+  // the route, with a stop for every level and a small engine on it
+  const from = narrow ? 222 : w - 330, to = w - (narrow ? 20 : 40), { at, stops } = route, place = (n) => from + ((to - from) * clamp(n, 0, stops)) / stops;
+  c.lineCap = "round";
+  line(c, [from, y, to, y], 9, "rgba(30, 16, 12, 0.55)");
+  line(c, [from, y, place(at), y], 5, "#ffd048");
+  c.textAlign = "center";
+  for (let n = 0; n <= stops; n++) {
+    const big = narrow ? 6 : 12;
+    oval(c, place(n), y, big, big, n <= at ? "#ffc629" : "#fff4d8", 3);
+    if (!narrow && n) {
+      c.font = "700 14px 'Baloo 2'";
+      c.fillStyle = INK;
+      c.fillText(n, place(n), y + 5);
+    }
+  }
+  const x = place(at), up = narrow ? 13 : 24;
+  box(c, x - 14, y - up - 9, 25, 16, 5, RED, 2.6);
+  oval(c, x - 7, y - up + 8, 4, 4, INK);
+  oval(c, x + 5, y - up + 8, 4, 4, INK);
+
+  c.textAlign = narrow ? "left" : "right";
+  c.lineJoin = "round";
+  c.lineWidth = 6;
+  c.strokeStyle = "rgba(30, 16, 12, 0.8)";
+  c.fillStyle = "#fff8e6";
+  c.font = `700 ${narrow ? 19 : 27}px 'Baloo 2'`;
+  const [sx, sy] = narrow ? [12, y + 42] : [to + 12, y + 46];
+  c.strokeText(`${score} अंक`, sx, sy);
+  c.fillText(`${score} अंक`, sx, sy);
+}
+
+// The edges of the picture turn red as the time runs out.
+export function danger(c, { w, h }, track, t) {
+  const { crack } = track, left = crack ? track.left(crack) : 1;
+  if (left > 0.42) return;
+  const edge = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.42, w / 2, h / 2, Math.hypot(w, h) * 0.56);
+  edge.addColorStop(0, "rgba(200, 20, 10, 0)");
+  edge.addColorStop(1, `rgba(200, 20, 10, ${(0.72 - Math.max(0, left)) * (0.8 + 0.2 * Math.sin(t * 13))})`);
+  c.fillStyle = edge;
+  c.fillRect(0, 0, w, h);
+}
+
+function bubble(c, px, py, text, size, font, ink, pop, left = false) {
+  c.save();
+  c.translate(px, py);
+  c.scale(pop, pop);
+  c.font = font;
+  const wide = c.measureText(text).width + size * 1.3, tall = size * 1.8, side = left ? -1 : 1;
+  c.beginPath();
+  c.moveTo(side * size * 0.7, -tall * 0.1);
+  c.lineTo(side * -size * 0.3, size * 0.5);
+  c.lineTo(side * size * 1.6, -tall * 0.2);
+  c.fillStyle = "#fffaf0";
+  c.strokeStyle = INK;
+  c.lineWidth = 4;
+  c.lineJoin = "round";
+  c.fill();
+  c.stroke();
+  const x = left ? -size * 0.3 - wide : size * 0.3;
+  box(c, x, -tall, wide, tall, size * 0.7, "#fffaf0", 4);
+  c.fillRect(left ? -size * 1.5 : size * 0.8, -8, size * 0.7, 9);
+  c.fillStyle = ink;
+  c.textAlign = "left";
+  c.fillText(text, x + size * 0.65, -tall * 0.3);
+  c.restore();
+}
+
+// Last words, from under the parachute
+export function farewell(c, world) {
+  for (const { who, x, y, age, open } of world.fallen) {
+    if (open < 1) continue;
+    const [px, py] = world.place(x + 66, y - 84), size = world.narrow ? 22 : 36;
+    bubble(c, px, py, LAST_WORDS[who], size, `400 ${size}px 'Yatra One'`, INK, clamp((age - 1.12) / 0.12));
+  }
+}
+
+// Dadi's favourite moment: { english, since }
+export function boast(c, world, track, said) {
+  const age = track.now - said.since;
+  if (age > 2.4) return;
+  const [x, y] = world.mouth(track), [px, py] = world.place(x + 26, y - 66), size = world.narrow ? 24 : 42;
+  const pop = age < 0.18 ? (age / 0.18) * 1.12 : 1 - clamp((age - 2.2) / 0.2);
+  bubble(c, px, py, `${said.english}!`, size, `700 ${size}px 'Baloo 2'`, RED, pop, world.narrow ? false : true);
+}
