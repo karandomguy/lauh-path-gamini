@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-TALES = Path(__file__).parent.parent / "data" / "tales"
+DATA = Path(__file__).parent.parent / "data"
+TALES, TEXT = DATA / "tales", DATA / "text"
 SWAP = re.compile(r"\{([^|}]+)\|([^}]+)\}")
 
 
@@ -52,6 +53,24 @@ class Tale:
     def shown(self) -> dict:
         lines = [self.words(i) for i in range(len(self.lines))]
         return {"id": self.id, "title": self.title, "english": self.english, "lines": lines, "accepts": self.accepts, "pure": sorted(self.pure)}
+
+
+def languages() -> list[str]:
+    """Every language the game can be played in, Hindi first."""
+    return sorted((file.stem for file in TEXT.glob("*.json")), key=lambda code: (code != "hi-IN", code))
+
+
+@cache
+def screen_text(language: str) -> dict:
+    """What the screen, Dadi and the announcer say in this language."""
+    return json.loads((TEXT / f"{language}.json").read_text("utf-8"))
+
+
+def pack(language: str) -> dict:
+    """All that the browser needs to play in this language."""
+    text = {key: value for key, value in screen_text(language).items() if key != "glue"}
+    known = [{"code": code, "name": screen_text(code)["language"], "english": screen_text(code)["english"]} for code in languages()]
+    return {"code": language, "languages": known, "text": text, "tales": [tale.shown() for tale in tales(language).values()]}
 
 
 @cache

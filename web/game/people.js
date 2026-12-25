@@ -2,12 +2,6 @@
 // nose to chin, and slides between a few moods.
 import { INK, chance, clamp, line, mix, oval, shape } from "./pen.js";
 
-export const NAMES = { dadi: "दादी", mummy: "मम्मी", chintu: "चिंटू", papa: "पापा", sharma: "शर्मा जी" };
-// What each one calls out while floating away, and the verb that fits them.
-export const LAST_WORDS = { sharma: "अरे, मेरी चाय!", papa: "मेरा अख़बार!", chintu: "मज़ा आ गया!", mummy: "खाना खा लेना!", dadi: "अपनी भाषा मत भूलना!" };
-export const GONE = { sharma: "गए", papa: "गए", chintu: "गया", mummy: "गईं", dadi: "गईं" };
-export const SAFE = { sharma: "लौट आए", papa: "लौट आए", chintu: "लौट आया", mummy: "लौट आईं" };
-
 // brow: -1 sad, 1 angry. smile: -1 to 1. talk: how far the mouth moves. cool: dark glasses.
 const MOODS = {
   calm: { brow: 0.05, eye: 1, smile: 0.45, wide: 24, open: 0, talk: 0, shut: 0, cool: 0 },

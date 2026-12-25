@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>लौह पथ गामिनी</title>
-<meta name="description" content="Dadi's English breaks the track. Your Hindi fixes it.">
+<title>Lauh Path Gamini</title>
+<meta name="description" content="Grandma's English breaks the track. Your own language fixes it. In 10 Indian languages.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="game/game.css">
 </head>
@@ -12,24 +12,25 @@
 <canvas id="picture"></canvas>
 
 <main id="title" class="board">
-  <h1>लौह पथ गामिनी</h1>
-  <p class="idea">दादी की अंग्रेज़ी पटरी तोड़ेगी। तुम्हारी हिंदी उसे जोड़ेगी। <small lang="en">Dadi's English breaks the track. Your Hindi fixes it.</small></p>
+  <h1 data-text="name">लौह पथ गामिनी</h1>
+  <nav id="languages" aria-label="Language"></nav>
+  <p class="idea" data-text="idea" data-en="Grandma's English breaks the track. Your Hindi fixes it."></p>
   <ol>
-    <li><canvas></canvas><b>दादी कहानी में अंग्रेज़ी शब्द बोलें</b><small lang="en">Dadi slips an English word into her story</small></li>
+    <li><canvas></canvas><b data-text="step1"></b><small lang="en">Grandma slips an English word into her story</small></li>
     <li>
       <canvas></canvas>
-      <b class="by-voice">तुम वही शब्द हिंदी में बोलो</b><small class="by-voice" lang="en">You say that word in Hindi, out loud</small>
-      <b class="by-tap">तुम वही शब्द हिंदी में चुनो</b><small class="by-tap" lang="en">You pick that word in Hindi</small>
+      <b class="by-voice" data-text="step2voice"></b><b class="by-tap" data-text="step2tap"></b>
+      <small lang="en">You <span class="by-voice">say</span><span class="by-tap">pick</span> that word in <span data-text="english"></span></small>
     </li>
-    <li><canvas></canvas><b>पटरी जुड़े, गाड़ी चले</b><small lang="en">The track is fixed and the train rolls on</small></li>
+    <li><canvas></canvas><b data-text="step3"></b><small lang="en">The track is fixed and the train rolls on</small></li>
   </ol>
-  <p class="late">देर हुई, तो कोई गाड़ी से गिर जाएगा! <small lang="en">Too slow, and someone falls off!</small></p>
+  <p class="late" data-text="late" data-en="Too slow, and someone falls off!"></p>
   <p id="trouble" role="alert" hidden></p>
   <div class="buttons">
-    <button id="talk" class="by-voice">खेलो <small lang="en">Play</small></button>
-    <button id="tap"><span class="by-voice">बिना बोले खेलो <small lang="en">Play without talking</small></span><span class="by-tap">खेलो <small lang="en">Play</small></span></button>
+    <button id="talk" class="by-voice" data-text="play" data-en="Play"></button>
+    <button id="tap"><span class="by-voice" data-text="playTap" data-en="Play without talking"></span><span class="by-tap" data-text="play" data-en="Play"></span></button>
   </div>
-  <p class="soon by-tap">जल्द आ रहा है: अपनी आवाज़ से खेलो! <small lang="en">Coming soon: play it with your voice</small></p>
+  <p class="soon by-tap" data-text="soon" data-en="Coming soon: play it with your voice"></p>
   <nav id="levels"></nav>
 </main>
 

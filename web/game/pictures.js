@@ -2,6 +2,7 @@
 // Dadi says it in English, you say or tap it in Hindi, and the track is fixed.
 import { INK, box, line, oval } from "./pen.js";
 import { Person } from "./people.js";
+import { tales } from "./text.js";
 import { engine } from "./train.js";
 
 const RED = "#c9301f";
@@ -51,12 +52,14 @@ function board(c, x, y, wide, text, face, edge, ink, cracked) {
   c.fillStyle = ink;
   c.font = "700 18px 'Baloo 2'";
   c.textAlign = "center";
-  c.fillText(text, 0, 6);
+  c.fillText(text, 0, 6, wide - 10);
   c.restore();
 }
 const rails = (c, y, gap) => {
   for (const [a, b] of gap ? [[0, gap[0]], [gap[1], 200]] : [[0, 200]]) (c.fillStyle = "#4a3a33"), c.fillRect(a, y, b - a, 3), (c.fillStyle = "#c7ced1"), c.fillRect(a, y - 3, b - a, 3);
 };
+
+const [idea, stones] = ["idea", "stones"].map((english) => tales.crow.accepts[english][0]);
 
 // Each one is drawn on a field of 200 by 140.
 const PICTURES = [
@@ -84,12 +87,12 @@ const PICTURES = [
     c.lineWidth = 4;
     c.stroke();
     line(c, [56, 92, 56, 100], 4, "#fff8e6");
-    say(c, 98, 12 + Math.sin(t * 3 + 2) * 2, "उपाय!", "400 25px 'Yatra One'", "#1d6b45");
+    say(c, 98, 12 + Math.sin(t * 3 + 2) * 2, `${idea}!`, "400 25px 'Yatra One'", "#1d6b45");
   },
   (c, t) => {
     const k = (t % 3.2) / 3.2, x = -10 + k * 330;
     rails(c, 107);
-    board(c, 104, 121, 86, "उपाय", "#ffd048", "#b87c0a", "#4a2a00", false);
+    board(c, 104, 121, 86, idea, "#ffd048", "#b87c0a", "#4a2a00", false);
     c.save();
     c.translate(x, 104);
     c.scale(0.5, 0.5);
@@ -108,14 +111,14 @@ function button(c, x, y, wide, text, down) {
   c.fillStyle = INK;
   c.font = "400 25px 'Yatra One'";
   c.textAlign = "center";
-  c.fillText(text, x + wide / 2, y + 30 + (down ? 5 : 0));
+  c.fillText(text, x + wide / 2, y + 30 + (down ? 5 : 0), wide - 14);
 }
 
 // The second picture for people who tap
 function tapping(c, t) {
   const k = (t % 1.8) / 1.8, down = k > 0.5 && k < 0.7, away = Math.min(1, Math.abs(k - 0.6) / 0.34);
-  button(c, 14, 6, 92, "कंकड़", false);
-  button(c, 62, 60, 100, "उपाय", down);
+  button(c, 14, 6, 92, stones, false);
+  button(c, 62, 60, 100, idea, down);
   c.save();
   c.translate(132 + away * 14, 91 + away * 9);
   c.rotate(-0.3);

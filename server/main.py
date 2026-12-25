@@ -19,11 +19,11 @@ from .quiz import Quiz
 from .referee import Referee
 from .saaras import DEFAULT, SETTINGS, Heard, Listener, listen
 from .sarvam import SarvamError, sarvam
-from .tale import tales
+from .tale import languages, pack, screen_text, tales
 from .words import OwnWords
 
 ROOT = Path(__file__).parent.parent
-LANGUAGE = "hi-IN"
+OURS = "hi-IN"  # the language of the last level, where the player tells the story
 LONGEST = 110  # seconds we listen to one level. The browser only sends sound while a word is waiting
 
 load_dotenv(ROOT / ".env")
@@ -36,26 +36,28 @@ async def sarvam_error(_, error: SarvamError) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, 502)
 
 
-@app.get("/api/tales.json")
-def all_tales() -> list[dict]:
-    return [tale.shown() for tale in tales(LANGUAGE).values()]
-
-
-@app.get("/voice/{name}.mp3")
-async def say(name: str) -> Response:
-    if name not in voice.SCRIPT:
+@app.get("/api/{language}.json")
+def everything(language: str) -> dict:
+    if language not in languages():
         raise HTTPException(404)
-    return Response(await voice.speak(name), media_type="audio/mpeg", headers={"Cache-Control": "max-age=3600"})
+    return pack(language)
+
+
+@app.get("/voice/{language}/{name}.mp3")
+async def say(language: str, name: str) -> Response:
+    if language not in languages() or name not in voice.script(language):
+        raise HTTPException(404)
+    return Response(await voice.speak(language, name), media_type="audio/mpeg", headers={"Cache-Control": "max-age=3600"})
 
 
 @app.websocket("/ws/tale")
-async def tale(browser: WebSocket, id: str) -> None:
-    """One of Dadi's stories. We listen for the Hindi words, and only while one is wanted."""
-    story = tales(LANGUAGE).get(id)
+async def tale(browser: WebSocket, id: str, language: str = OURS) -> None:
+    """One of Dadi's stories. We listen for the player's own words, and only while one is wanted."""
+    story = tales(language).get(id) if language in languages() else None
     if not story:
         return await browser.close(4404)
     client = sarvam_or_none()
-    quiz = Quiz(story, client)
+    quiz = Quiz(story, client, screen_text(language)["glue"])
     best_first = [own for rank in range(12) for accepts in story.accepts.values() for own in accepts[rank : rank + 1]]
 
     async def note(message: dict, ear: Listener) -> None:
@@ -69,20 +71,20 @@ async def tale(browser: WebSocket, id: str) -> None:
         if not quiz.waiting:
             await ear.rest()
 
-    await converse(browser, client, id, "answer", quiz, note, best_first)
+    await converse(browser, client, id, "answer", quiz, note, language, best_first)
 
 
 @app.websocket("/ws/ride")
 async def ride(browser: WebSocket) -> None:
     """The last level. The player talks freely, and each English word cracks the track."""
     client = sarvam_or_none()
-    referee = Referee(LANGUAGE, OwnWords(LANGUAGE), client)
+    referee = Referee(OURS, OwnWords(OURS), client)
 
     async def note(message: dict, _: Listener) -> None:
         if message.get("type") == "lost":
             referee.lost(int(message["id"]))
 
-    await converse(browser, client, "yours", DEFAULT, referee, note, summary=referee.summary)
+    await converse(browser, client, "yours", DEFAULT, referee, note, OURS, summary=referee.summary)
 
 
 def sarvam_or_none():
@@ -99,6 +101,7 @@ async def converse(
     setting: str,
     judge: Helpers,
     on_note: Callable[[dict, Listener], Awaitable[None]],
+    language: str,
     expect: list[str] = (),
     summary: Callable[[], dict] = dict,
 ) -> None:
@@ -125,9 +128,9 @@ async def converse(
         judge.hear(heard)
 
     try:
-        async with listen(client or sarvam(), LANGUAGE, SETTINGS[setting], expect) as ear:
+        async with listen(client or sarvam(), language, SETTINGS[setting], expect) as ear:
             await browser.send_json({"type": "ready"})
-            diary.write("level", name=name)
+            diary.write("level", name=name, language=language)
             telling = asyncio.create_task(news())
             try:
                 await carry(browser, ear, LONGEST, hear, lambda text: on_note(json.loads(text), ear))

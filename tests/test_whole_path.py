@@ -147,6 +147,23 @@ def test_dadi_asks_and_the_player_answers(server):
     assert "उपाय" in expected and "बाग़" in expected, "Saaras should know which words to expect"
 
 
+def test_the_player_can_answer_in_another_language(server):
+    async def play() -> list[dict]:
+        async with connect(server.replace("/ws/talk", "/ws/tale?id=lion&language=or-IN")) as line:
+            news = [json.loads(await line.recv())]
+            await line.send(json.dumps({"type": "ask", "id": 0, "english": "forest"}))
+            with urlopen(Request(os.environ["FAKE_AT"] + "/say", json.dumps({"text": "ବଣ"}).encode(), {"Content-Type": "application/json"})):
+                pass
+            for piece in (tone(0.7), tone(0.6, 0)) * 2:
+                for i in range(0, len(piece), 3200):
+                    await line.send(piece[i : i + 3200])
+                    await asyncio.sleep(0.02)
+            await line.send("stop")
+            return news + [json.loads(message) async for message in line]
+
+    assert ("right", "ବଣ") in [(m["type"], m.get("own")) for m in asyncio.run(play())]
+
+
 def test_the_game_goes_on_if_the_expected_words_are_refused(server, monkeypatch):
     monkeypatch.setenv("SARVAM_URL", os.environ["FAKE_AT"])
     monkeypatch.setenv("SARVAM_API_KEY", "good-key")
@@ -160,7 +177,7 @@ def test_the_game_goes_on_if_the_expected_words_are_refused(server, monkeypatch)
 
 def test_dadi_only_says_her_own_lines(server):
     def ask(name: str) -> str:
-        with urlopen(server.replace("ws:", "http:").replace("/ws/talk", f"/voice/{name}.mp3")) as reply:
+        with urlopen(server.replace("ws:", "http:").replace("/ws/talk", f"/voice/hi-IN/{name}.mp3")) as reply:
             return reply.headers["Content-Type"]
 
     assert ask("crow-1-water") == ask("gone-sharma") == "audio/mpeg"

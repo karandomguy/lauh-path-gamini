@@ -4,6 +4,8 @@ const NOTES = [0, 2, 4, 7, 9, 12, 14, 16]; // a five-note scale, so words play a
 const SOON = 0.012; // a sound asked for right now would lose its first instant
 
 export class Sound {
+  voices = "voice"; // the folder with the spoken lines
+
   constructor(context = new AudioContext()) {
     this.context = context;
     this.out = new GainNode(this.context, { gain: 1 });
@@ -98,7 +100,7 @@ export class Sound {
   // A spoken line, or nothing if it cannot be fetched. The game goes on without it.
   async load(name) {
     try {
-      const reply = await fetch(`voice/${name}.mp3`);
+      const reply = await fetch(`${this.voices}/${name}.mp3`);
       return reply.ok ? await this.context.decodeAudioData(await reply.arrayBuffer()) : null;
     } catch {
       return null;

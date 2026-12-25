@@ -1,7 +1,7 @@
 """Judges the answers in Dadi's stories.
 
 Dadi has said one or two English words, and the player says what they are in
-Hindi. Our own list answers at once, from partial text. If the player finds a
+their own language. Our own list answers at once, from partial text. If the player finds a
 word we did not think of, Sarvam Prism decides.
 """
 
@@ -10,8 +10,9 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 
+from .english import plain
 from .helpers import Helpers
-from .match import GLUE, contains, plain_words
+from .match import contains, plain_words
 from .meaning import same_meaning
 from .saaras import Heard
 from .tale import Tale
@@ -29,9 +30,10 @@ class Question:
 
 
 class Quiz(Helpers):
-    def __init__(self, tale: Tale, client):
+    def __init__(self, tale: Tale, client, glue: list[str] = ()):
         super().__init__()
         self.tale, self.client = tale, client
+        self.glue = {plain(word) for word in glue}  # words like "and", which are never an answer
         self.waiting: dict[int, Question] = {}
         self.pieces: dict[int, list[str]] = {}  # what was said since the last right answer
         self.used: dict[int, int] = {}  # how many words of a piece an answer has already used up
@@ -59,10 +61,11 @@ class Quiz(Helpers):
         self.tell("heard", text=text, final=heard.final)
         said = [word for piece in sorted(self.pieces) for word in self.pieces[piece]]
         for question in list(self.waiting.values()):
-            if own := next((own for own in question.accepts if contains(said, plain_words(own))), None):
-                self.right(question, own)
+            if good := [own for own in question.accepts if contains(said, plain_words(own))]:
+                # Two answers can sound alike, such as ବଣ and ବନ. Then take the one that was really said.
+                self.right(question, next((own for own in good if set(plain_words(own)) <= set(said)), good[0]))
         # Some people read out Dadi's words around the gap. That is no answer, so it cannot be a wrong one.
-        story = GLUE.union(*(plain_words(question.sentence) for question in self.waiting.values()))
+        story = self.glue.union(*(plain_words(question.sentence) for question in self.waiting.values()))
         if heard.final and self.waiting and set(fresh) - story:
             self.start(self.ask_prism(text, fresh, story))
 

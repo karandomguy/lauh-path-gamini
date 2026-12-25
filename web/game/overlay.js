@@ -1,7 +1,7 @@
 // What floats above the picture: who is still on board, how far you have come,
 // and Dadi showing off her English.
 import { INK, box, clamp, line, oval } from "./pen.js";
-import { LAST_WORDS } from "./people.js";
+import { text } from "./text.js";
 import { FAMILY } from "./track.js";
 
 const RED = "#c9301f";
@@ -65,8 +65,8 @@ export function hud(c, world, track, { score, route }, t) {
   c.fillStyle = "#fff8e6";
   c.font = `700 ${narrow ? 19 : 27}px 'Baloo 2'`;
   const [sx, sy] = narrow ? [12, y + 42] : [to + 12, y + 46];
-  c.strokeText(`${score} अंक`, sx, sy);
-  c.fillText(`${score} अंक`, sx, sy);
+  c.strokeText(`${score} ${text.points}`, sx, sy);
+  c.fillText(`${score} ${text.points}`, sx, sy);
 }
 
 // The edges of the picture turn red as the time runs out.
@@ -110,7 +110,7 @@ export function farewell(c, world) {
   for (const { who, x, y, age, open } of world.fallen) {
     if (open < 1) continue;
     const [px, py] = world.place(x + 66, y - 84), size = world.narrow ? 22 : 36;
-    bubble(c, px, py, LAST_WORDS[who], size, `400 ${size}px 'Yatra One'`, INK, clamp((age - 1.12) / 0.12));
+    bubble(c, px, py, text.lastWords[who], size, `400 ${size}px 'Yatra One'`, INK, clamp((age - 1.12) / 0.12));
   }
 }
 

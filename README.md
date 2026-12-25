@@ -1,10 +1,12 @@
 # लौह पथ गामिनी (Lauh Path Gamini)
 
-Dadi has just learned English. She tells you her old stories, and every English word she slips in breaks the railway track. Say that word in Hindi, out loud, before the train gets there. If you are late, someone from the family leaves by parachute.
+Dadi has just learned English. She tells you her old stories, and every English word she slips in breaks the railway track. Say that word in your own language, out loud, before the train gets there. If you are late, someone from the family leaves by parachute.
 
 ![Dadi has said “palace” and “heat”, and both words have broken the track](docs/crack.jpg)
 
-Made for the Sarvam Year-End Hackathon 2026, in the track Learn a New Skill. The skill is one that many of us are losing: finding the Hindi word when the English one comes first.
+Made for the Sarvam Year-End Hackathon 2026, in the track Learn a New Skill. The skill is one that many of us are losing: finding our own word when the English one comes first.
+
+You can play in 10 languages: हिंदी, বাংলা, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, தமிழ், తెలుగు, ಕನ್ನಡ and മലയാളം. Hindi has all six levels. The other nine have the first three, each with its own grandmother, from Thakuma to Muthashi.
 
 ## Play
 
@@ -25,7 +27,7 @@ Any fitting word mends the track. Pure Hindi scores double, so पानी is g
 
 If nobody falls off in a level, someone who did comes back. Dadi picks other words each time, and words you have not met come first.
 
-Can't talk aloud right now? **बिना बोले खेलो** plays the five stories with taps. That version is also online: [play it here](https://karandomguy.github.io/lauh-path-gamini/).
+Can't talk aloud right now? **बिना बोले खेलो** plays the stories with taps. That version is also online: [play it here](https://karandomguy.github.io/lauh-path-gamini/).
 
 ## Run it
 
@@ -37,7 +39,7 @@ bash run.sh
 
 It sets itself up, asks for your key once, and opens the game. The key stays in `.env`, which Git ignores. Open `http://localhost:8000/?levels=all` to start from any level.
 
-Dadi and the announcer have 151 lines, recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
+Dadi and the announcer have 889 lines in the ten languages, all recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
 
 ```bash
 .venv/bin/python -m server.voice
@@ -56,7 +58,7 @@ While you play on your own computer, `recordings/diary.jsonl` notes what was sai
 
 ### Is the answer right?
 
-Our list has about 250 answers for 44 words. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count (`server/match.py`). That needs no network, so a listed word counts while you are still saying it. If you find a word we did not think of, Prism decides. If you are wrong, you hear about it and try again (`server/quiz.py`).
+The Hindi list has about 250 answers for 44 words, and each other language has about 100 for 22. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count. The Indian scripts share one plan in Unicode, so the same rules know that காட்டில் is காடு (`server/match.py`). That needs no network, so a listed word counts while you are still saying it. If you find a word we did not think of, Prism decides. If you are wrong, you hear about it and try again (`server/quiz.py`).
 
 The microphone only sends sound while a word is waiting, or while the story is yours.
 
@@ -79,7 +81,7 @@ People who speak two languages slip every few seconds. If each slip were dangero
 
 ## The button version
 
-The five stories also work without a microphone, a server or a key. This builds them into a folder that any web host can serve:
+The stories also work without a microphone, a server or a key. This builds them into a folder that any web host can serve:
 
 ```bash
 python3 -m server.site site
@@ -89,13 +91,13 @@ python3 -m server.site site
 
 ## Better stories, better words
 
-The stories are in `data/tales/hi-IN.json`. A line looks like this:
+The stories are in `data/tales`, one file for each language, and everything else on the screen is in `data/text`. Those two files are all that a new language needs. A line of a story looks like this:
 
 ```text
 एक घने {जंगल|forest} में एक शेर सो रहा था।
 ```
 
-Under each story is a list of other answers that count. A star marks pure Hindi. The words for the last level are in `data/own/hi-IN.json`. If your grandmother has a better word, please send a pull request.
+Under each story is a list of other answers that count. A star marks the purest words, which score double. The words for the last level are in `data/own/hi-IN.json`. The nine newer languages have not been checked by someone who grew up with them, so if your grandmother has a better word, please send a pull request.
 
 ## Tests
 
@@ -111,4 +113,4 @@ There is also a track test at `/test.html`. We built it before the game, to chec
 
 ## Thanks
 
-The fonts are Baloo 2 by Ek Type and Yatra One by Catherine Leigh Schmidt, both under the Open Font License. Yatra One is modelled on the hand-painted signs of Mumbai's local trains, which is why it is here. Apart from the two voices, everything you see and hear is drawn and played by the code in `web/game`.
+The fonts are Baloo 2 and its sisters for the other scripts by Ek Type, and Yatra One by Catherine Leigh Schmidt, all under the Open Font License. Yatra One is modelled on the hand-painted signs of Mumbai's local trains, which is why it is here. Apart from the two voices, everything you see and hear is drawn and played by the code in `web/game`.

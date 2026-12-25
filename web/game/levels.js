@@ -1,17 +1,17 @@
 // What each level asks of you, and which words Dadi picks. Every level brings one new rule.
 export const LEVELS = [
-  { tale: "crow", words: 3, pairs: 0, seconds: 10, letters: [0.35, 0.6, 0.85], first: "water", stop: ["कौआगंज", "KAUAGANJ"], day: [0.04, 0.2] },
-  { tale: "lion", words: 4, pairs: 0, seconds: 8, letters: [0.4, 0.75], stop: ["शेरगढ़", "SHERGARH"], day: [0.2, 0.4],
-    rule: ["शुद्ध हिंदी पर दुगुने अंक!\nपानी अच्छा है, जल और भी अच्छा।", "Pure Hindi scores double. “Paani” is good, “jal” is better."] },
-  { tale: "tortoise", words: 5, pairs: 1, seconds: 7, letters: [0.45], stop: ["कछुआबाद", "KACHHUABAD"], day: [0.4, 0.66],
-    rule: ["अब कभी दो शब्द एक साथ आएँगे!", "Now two words can come at once!"] },
-  { tale: "khichdi", words: 6, pairs: 2, seconds: 6, letters: [0.6], stop: ["खिचड़ीपुर", "KHICHRIPUR"], day: [0.7, 0.98],
-    rule: ["अब गाड़ी और तेज़ चलेगी!", "The train is faster now!"] },
-  { tale: "dadi", words: 7, pairs: 2, seconds: 5, letters: [], last: "train", stop: ["दादीनगर", "DADINAGAR"], day: [1, 1.36],
-    rule: ["अब कोई अक्षर नहीं दिखेगा!", "No more letters to help you!"] },
+  { tale: "crow", words: 3, pairs: 0, seconds: 10, letters: [0.35, 0.6, 0.85], first: "water", day: [0.04, 0.2] },
+  { tale: "lion", words: 4, pairs: 0, seconds: 8, letters: [0.4, 0.75], day: [0.2, 0.4],
+    rule: ["ruleDouble", "The purest words score double."] },
+  { tale: "tortoise", words: 5, pairs: 1, seconds: 7, letters: [0.45], day: [0.4, 0.66],
+    rule: ["ruleTwo", "Now two words can come at once!"] },
+  { tale: "khichdi", words: 6, pairs: 2, seconds: 6, letters: [0.6], day: [0.7, 0.98],
+    rule: ["ruleFaster", "The train is faster now!"] },
+  { tale: "dadi", words: 7, pairs: 2, seconds: 5, letters: [], last: "train", day: [1, 1.36],
+    rule: ["ruleLetters", "No more letters to help you!"] },
 ];
 // The last level: you tell the story. Your own English cracks the track, and silence costs a passenger too.
-export const YOURS = { seconds: 45, time: 6, letters: [0.5], silence: 2.4, stop: ["अपनापुर", "APNAPUR"], day: [1.36, 2.1] };
+export const YOURS = { seconds: 45, time: 6, letters: [0.5], silence: 2.4, day: [1.36, 2.1] };
 export const EXTRA = 3; // more seconds for the second word of a pair
 
 const shuffled = (list, random) => list.map((item) => [random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
@@ -40,7 +40,7 @@ export function pick(tale, level, met = new Set(), random = Math.random) {
   });
 }
 
-// The pure Hindi answer, if there is one: जल for water
+// The purest answer, if there is one: जल for water
 export const purest = (tale, english) => tale.accepts[english]?.find((own) => tale.pure.includes(own));
 
 // Buttons for people who cannot talk aloud: the right word, its pure form and two from the same story.

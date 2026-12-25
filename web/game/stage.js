@@ -1,5 +1,5 @@
 // Everything in words on top of the picture: boards, the microphone, buttons and the ticket.
-import { NAMES } from "./people.js";
+import { ENGLISH, code, say, text } from "./text.js";
 
 export const $ = (id) => document.getElementById(id);
 export const make = (tag, className = "", ...inside) => {
@@ -7,10 +7,10 @@ export const make = (tag, className = "", ...inside) => {
   element.append(...inside);
   return element;
 };
-// Hindi first, with English under it for people who do not read Hindi
-export const both = (hindi, english) => [hindi, Object.assign(make("small", "", english), { lang: "en" })];
+// Your own language first, with English under it for people who do not read it
+export const both = (own, english) => [own, Object.assign(make("small", "", english), { lang: "en" })];
 
-const letters = new Intl.Segmenter("hi", { granularity: "grapheme" });
+const letters = new Intl.Segmenter(code, { granularity: "grapheme" });
 const syllables = (word) => [...letters.segment(word)].map((s) => s.segment);
 
 // ---------- the question: idea → [उ][ ][ ] ----------
@@ -56,7 +56,7 @@ export class Question {
 // ---------- the microphone ----------
 
 const said = () => $("ear").querySelector(".said");
-const TURNS = { listen: ["दादी को सुनो…", "Listen to Dadi"], speak: ["हिंदी में बोलो!", "Say it in Hindi!"], tap: ["सही हिंदी शब्द दबाओ!", "Tap the right Hindi word!"] };
+const TURNS = { listen: [text.listen, "Listen to Grandma"], speak: [text.speak, `Say it in ${ENGLISH}!`], tap: [text.tap, `Tap the right ${ENGLISH} word!`] };
 export const ear = {
   // "listen" while Dadi talks, "speak" or "tap" when it is your turn, or nothing
   turn(whose, hint) {
@@ -89,18 +89,18 @@ export const ear = {
 
 // ---------- boards ----------
 
-export function banner(hindi = "", english = "") {
-  $("banner").hidden = !hindi;
-  $("banner").replaceChildren(...both(hindi, english));
+export function banner(own = "", english = "") {
+  $("banner").hidden = !own;
+  $("banner").replaceChildren(...both(own, english));
 }
 
 export function showCard({ number, title, english, task, rule }) {
   $("card").replaceChildren(
-    make("p", "number", ...both(`पड़ाव ${number}`, `Level ${number}`)),
+    make("p", "number", ...both(`${text.level} ${number}`, `Level ${number}`)),
     make("h2", "", title),
     Object.assign(make("p", "english", english), { lang: "en" }),
     make("p", "task", ...both(...task)),
-    rule ? make("p", "rule", make("b", "", "नया"), make("span", "", ...both(...rule))) : "",
+    rule ? make("p", "rule", make("b", "", text.new), make("span", "", ...both(say(rule[0]), rule[1]))) : "",
   );
   $("card").hidden = false;
 }
@@ -132,12 +132,12 @@ export function trouble(text) {
 export function printTicket({ won, level, stop, score, best, coaches, words }, again) {
   const mark = { true: "✓", false: "✗" };
   $("ticket").replaceChildren(
-    make("header", "", make("b", "", "लौह पथ गामिनी"), make("span", "", won ? "सफ़र पूरा!" : `पड़ाव ${level}`)),
-    make("p", "count", make("b", "", String(score)), ...both("अंक", !best ? "Points" : score >= best ? "Points. Your best so far!" : `Points. Your best is ${best}`)),
-    make("p", "place", ...both(won ? `${stop[0]} पहुँच गए!` : "गाड़ी ख़ाली हो गई! दादी अकेली रह गईं।", won ? "You brought the train home" : "Everyone fell off. Dadi is alone")),
-    coaches.length > 1 ? make("p", "place", ...both(`साथ हैं: ${coaches.map((who) => NAMES[who]).join(", ")}`, "Still on board")) : "",
+    make("header", "", make("b", "", text.name), make("span", "", won ? text.done : `${text.level} ${level}`)),
+    make("p", "count", make("b", "", String(score)), ...both(text.points, !best ? "Points" : score >= best ? "Points. Your best so far!" : `Points. Your best is ${best}`)),
+    make("p", "place", ...both(won ? say("reached", { place: stop[0] }) : text.empty, won ? "You brought the train home" : "Everyone fell off. Grandma is alone")),
+    coaches.length > 1 ? make("p", "place", ...both(`${text.with}: ${coaches.map((who) => text.names[who]).join(", ")}`, "Still on board")) : "",
     make("table", "",
-      make("tr", "", ...[["दादी ने कहा", "Dadi said"], ["हिंदी", "Hindi"], ["शुद्ध हिंदी", "Pure Hindi"], ["", ""]].map((name) => make("th", "", ...both(...name)))),
+      make("tr", "", ...[[text.dadiSaid, "Grandma said"], [text.language, ENGLISH], [text.pure, `Pure ${ENGLISH}`], ["", ""]].map((name) => make("th", "", ...both(...name)))),
       ...words.slice(-9).map(({ english, own, pure, saved }) => make("tr", saved ? "" : "missed", make("td", "", english), make("td", "", own === pure ? "" : own), make("td", own === pure && saved ? "won" : "", pure), make("td", "", mark[saved]))),
     ),
     make("div", "buttons", ...again.map(([label, english, go, plain]) => Object.assign(make("button", plain ? "plain" : "", ...both(label, english)), { onclick: go }))),

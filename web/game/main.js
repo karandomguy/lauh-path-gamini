@@ -2,12 +2,12 @@
 // English words. In the last level you tell the story yourself.
 import { openMic } from "../mic.js";
 import { micTrouble, openLine } from "../talk.js";
-import { EXTRA, LEVELS, YOURS, choices, pick, points, purest } from "./levels.js";
+import { EXTRA, LEVELS as ALL, YOURS, choices, pick, points, purest } from "./levels.js";
 import { boast, danger, farewell, hud } from "./overlay.js";
 import { clamp, mix } from "./pen.js";
-import { GONE, NAMES, SAFE } from "./people.js";
 import { drawPictures } from "./pictures.js";
 import { Sound } from "./sound.js";
+import { ENGLISH, code, languages, ours, say as words, tales, text } from "./text.js";
 import { evenly, guess, timing } from "./timing.js";
 import { $, Question, announce, banner, both, ear, hideCard, make, offer, printTicket, showCard, trouble } from "./stage.js";
 import { FAMILY, PLATFORM, Track } from "./track.js";
@@ -15,34 +15,32 @@ import { WORD, World } from "./world.js";
 
 const SPEECH = 0.012; // loudness that counts as talking
 const SLOW = 0.6; // time slows down while someone floats away
-const TOPICS = [
-  ["आज सुबह से अब तक क्या हुआ?", "What happened today?"], ["बचपन का कोई मज़ेदार क़िस्सा", "Something funny from your childhood"],
-  ["तुम्हारे घर में कौन-कौन है?", "Who is in your family?"], ["पिछली बार कहाँ घूमने गए थे?", "Where did you last travel?"], ["तुम्हारा काम क्या है?", "What is your work?"],
-];
+const TOPICS = ["What happened today?", "Something funny from your childhood", "Who is in your family?", "Where did you last travel?", "What is your work?"];
 
 const ruler = document.createElement("canvas").getContext("2d");
 const measure = (text) => ((ruler.font = WORD), ruler.measureText(text).width);
 const world = new World($("picture")), pictures = [...document.querySelectorAll("#title canvas")];
-const tales = Object.fromEntries((await (await fetch("api/tales.json")).json()).map((tale) => [tale.id, tale]));
-const LAST = LEVELS.length; // the level where you talk
+const LEVELS = ALL.filter(({ tale }) => tales[tale]);
+const LAST = LEVELS.length; // the level where you tell the story, if this language has it
 const TAPS = document.body.classList.contains("taps"); // our public page has no server to listen, so there you only tap
 
 let scene = "title"; // title, card, tell, ask, fall, arrive, ready, yours, ticket
 let track, stations, game = null, sound, cheerUntil = 0, loud = 0, idle = 0;
 let quietAt = 0; // when the line being spoken now will be over
 
-// What this browser remembers: words you met, your best score and how far you came
+// What this browser remembers for each language: words you met, your best score and how far you came
+const mine = (key) => (ours ? `lpg-${key}` : `lpg-${code}-${key}`);
 const memory = {
   get(key, other) {
     try {
-      return JSON.parse(localStorage.getItem(`lpg-${key}`)) ?? other;
+      return JSON.parse(localStorage.getItem(mine(key))) ?? other;
     } catch {
       return other;
     }
   },
   set(key, value) {
     try {
-      localStorage.setItem(`lpg-${key}`, JSON.stringify(value));
+      localStorage.setItem(mine(key), JSON.stringify(value));
     } catch {} // private windows may refuse
   },
 };
@@ -65,7 +63,7 @@ const stay = (mine) => {
 };
 
 function reset(level = 0) {
-  const [name, english] = level ? LEVELS[level - 1].stop : ["बातपुर", "BAATPUR"];
+  const [name, english] = text.stations[level ? LEVELS[level - 1].tale : "start"];
   track = new Track(measure);
   stations = [{ x: -330, from: -2520, to: 0, name, english, born: -9 }];
   world.clear();
@@ -92,14 +90,14 @@ function home(problem = "") {
 // ---------- one game ----------
 
 async function start(byVoice, from = 0) {
-  sound ??= new Sound();
+  sound ??= Object.assign(new Sound(), { voices: `voice/${code}` });
   await sound.wake();
   trouble("");
   let mic = null;
   if (byVoice) {
     const ways = [...document.querySelectorAll("button")].filter((b) => !b.disabled);
     ways.forEach((b) => (b.disabled = true));
-    $("talk").replaceChildren(...both("माइक ढूँढ रहे हैं, कुछ बोलो…", "Looking for your microphone. Say something…"));
+    $("talk").replaceChildren(...both(text.mic, "Looking for your microphone. Say something…"));
     try {
       mic = await openMic((piece, level) => {
         loud = level;
@@ -109,7 +107,7 @@ async function start(byVoice, from = 0) {
       return home(micTrouble(error));
     } finally {
       ways.forEach((b) => (b.disabled = false));
-      $("talk").replaceChildren(...both("खेलो", "Play"));
+      $("talk").replaceChildren(...both(text.play, "Play"));
     }
   }
   $("title").hidden = true;
@@ -124,7 +122,7 @@ async function start(byVoice, from = 0) {
       if (game.over) break;
       memory.set("reached", Math.max(memory.get("reached", 0), game.level + 1));
     }
-    if (!game.over && byVoice) await yours(mine);
+    if (!game.over && byVoice && ours) await yours(mine);
     finish();
   } catch (error) {
     if (error !== LEFT) throw error;
@@ -145,10 +143,10 @@ async function tale(mine, level) {
   ear.turn(null);
   showCard({
     number: game.level + 1, title: story.title, english: story.english, rule: level.rule,
-    task: [`दादी ${level.words} अंग्रेज़ी शब्द बोलेंगी। हर शब्द के लिए ${level.seconds} पल।`, `Dadi will slip in ${level.words} English words. ${level.seconds} seconds for each.`],
+    task: [words("task", level), `Grandma will slip in ${level.words} English words. ${level.seconds} seconds for each.`],
   });
   sound.load(`title-${story.id}`).then((voice) => scene === "card" && say(voice));
-  const opening = game.byVoice ? connect(`/ws/tale?id=${story.id}`, hear) : null;
+  const opening = game.byVoice ? connect(`/ws/tale?id=${story.id}&language=${code}`, hear) : null;
   await wait(level.rule ? 5 : 3.6);
   await Promise.race([voices[0], wait(5)]);
   game.line = await opening;
@@ -165,7 +163,7 @@ async function tale(mine, level) {
   }
   game.line?.stop();
   game.line = null;
-  await pullIn(mine, level.stop);
+  await pullIn(mine, text.stations[level.tale]);
 }
 
 // Dadi speaks a line, and each word flies to the track as she says it.
@@ -197,7 +195,7 @@ function crack(about, guide = false) {
   game.openAt = track.now + 0.3; // after Dadi has finished the word
   game.line?.tell({ type: "ask", id: about.id, english: about.english });
   if (guide) broken.question.reveal(99);
-  yourTurn(guide && game.byVoice ? both(`बोलो: ${about.own[0]}!`, "Say “paani”!") : null);
+  yourTurn(guide && game.byVoice ? both(words("sayThis", { word: about.own[0] }), "Say it out loud!") : null);
   offerTaps();
   return broken;
 }
@@ -216,16 +214,16 @@ async function answers(mine, cracks, level) {
     if (track.cracks.length && game.byVoice) {
       game.taps = true; // the microphone may be the problem, so let them tap
       offerTaps();
-      banner("माइक नहीं सुन रहा? शब्द दबाओ।", "Can't hear you? Tap the word.");
+      banner(text.cantHear, "Can't hear you? Tap the word.");
       await until(() => !track.cracks.length);
       game.taps = false;
     }
     await until(() => !track.cracks.length);
     sound.load("first").then((voice) => say(voice));
-    banner("शाबाश! बस, यही खेल है।", "Well done! That's the whole game.");
+    banner(text.firstDone, "Well done! That's the whole game.");
     await wait(2.4);
     await quiet();
-    banner("अब गाड़ी नहीं रुकेगी!", "From now on, the train won't wait.");
+    banner(text.noWait, "From now on, the train won't wait.");
     wait(2).then(() => banner());
   } else {
     cracks.forEach((c, i) => track.cracks.includes(c) && track.start(c, level.seconds + i * EXTRA));
@@ -266,7 +264,7 @@ function right({ id, own }) {
   game.words.push({ english: open.english, own, pure: pure ? own : best, saved: true });
   meet(open.english);
   // Pure Hindi scores double. If your word was an everyday one, you see the pure one for next time.
-  open.question.close(pure ? "right pure" : "right", own, pure ? "शुद्ध हिंदी!" : best && `शुद्ध हिंदी: ${best}`);
+  open.question.close(pure ? "right pure" : "right", own, pure ? `${text.pure}!` : best && `${text.pure}: ${best}`);
   world.sparkle(plank, plank.state === "gold" ? ["#ffd048", "#fff3c0", "#ff9d2e"] : ["#e3eaee", "#ffffff", "#9fb4c2"]);
   if (pure) world.sparkle(plank, ["#ff8a1f", "#ffc629", "#e8407a", "#fff3c0"], 70);
   world.float(plank, `+${gained}`);
@@ -280,7 +278,7 @@ function right({ id, own }) {
       // Dadi praises you, unless she is still in the middle of a sentence.
       if (scene === "ask" && !open.guide) praise(pure);
     }
-  } else if (scene !== "yours") yourTurn(game.byVoice ? both("एक और बाक़ी है!", "One more to go!") : null);
+  } else if (scene !== "yours") yourTurn(game.byVoice ? both(text.oneMore, "One more to go!") : null);
   offerTaps();
 }
 
@@ -307,9 +305,9 @@ async function fall({ crack: missed, who, tail, silent }) {
   $("questions").hidden = true; // the announcer needs the place
   world.drop(who, tail, english);
   sound.lost();
-  const gone = `${NAMES[who]} गाड़ी से गिर ${GONE[who]}!`;
-  if (silent) announce("तुम चुप हो गए। ", ...both(gone, "You went silent, and someone fell off!"));
-  else announce(make("s", "", english), " यानी ", make("b", "", own ?? "?"), "। ", ...both(gone, "Too late, and someone fell off!"));
+  const gone = text.fell[who];
+  if (silent) announce(`${text.silent} `, ...both(gone, "You went silent, and someone fell off!"));
+  else announce(make("s", "", english), ` ${text.means} `, make("b", "", own ?? "?"), ". ", ...both(gone, "Too late, and someone fell off!"));
   await wait(0.45);
   sound.chime();
   await wait(0.35);
@@ -359,14 +357,14 @@ async function pullIn(mine, [name, english]) {
     // Nobody fell off in this level, so the last one who did may come back.
     const who = FAMILY[track.coaches.length];
     if (who) {
-      banner(`कोई नहीं गिरा, तो ${NAMES[who]} ${SAFE[who]}!`, "Nobody fell off, so one passenger returns!");
+      banner(`${text.noneFell} ${text.back[who]}`, "Nobody fell off, so one passenger returns!");
       const back = world.land(who);
       await until(() => back.y >= 0);
       track.coaches.push(who);
       sound.gold();
-    } else banner("कोई नहीं गिरा!", "Nobody fell off!");
+    } else banner(text.noneFell, "Nobody fell off!");
     cheerUntil = track.now + 1.8;
-  } else banner(`${name} आ गया!`, `Welcome to ${english[0] + english.slice(1).toLowerCase()}`);
+  } else banner(words("arrived", { place: name }), `Welcome to ${english[0] + english.slice(1).toLowerCase()}`);
   await wait(1.7);
   stay(mine);
   banner();
@@ -377,7 +375,7 @@ async function pullIn(mine, [name, english]) {
 async function yours(mine) {
   Object.assign(game, { level: LAST, letters: YOURS.letters, day: YOURS.day, told: 0, lostHere: 0, clock: 0, summary: null });
   scene = "card";
-  showCard({ number: LAST + 1, title: "अब कहानी तुम सुनाओ!", english: "Now you tell the story", task: [`${YOURS.seconds} पल बोलते रहो, बिना अंग्रेज़ी के`, `Keep talking for ${YOURS.seconds} seconds, without any English`] });
+  showCard({ number: LAST + 1, title: text.yours, english: "Now you tell the story", task: [words("yoursTask", YOURS), `Keep talking for ${YOURS.seconds} seconds, without any English`] });
   sound.load("yours").then((voice) => say(voice));
   const opening = connect("/ws/ride", hearYours);
   await wait(5);
@@ -385,12 +383,12 @@ async function yours(mine) {
   stay(mine);
   hideCard();
   if (track.station !== null) track.depart();
-  const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+  const topic = Math.floor(Math.random() * TOPICS.length);
   await quiet();
   stay(mine);
   scene = "ready";
-  banner(...topic);
-  ear.turn("speak", both("बोलना शुरू करो!", "Start talking!"));
+  banner(text.topics[topic], TOPICS[topic]);
+  ear.turn("speak", both(text.start, "Start talking!"));
   await until(() => loud > SPEECH);
   scene = "yours";
   idle = -2;
@@ -405,7 +403,7 @@ async function yours(mine) {
   game.score += own * 5;
   game.line = null;
   game.told = 1;
-  await pullIn(mine, YOURS.stop);
+  await pullIn(mine, text.stations.yours);
 }
 
 function hearYours(news) {
@@ -433,7 +431,7 @@ function yoursStep(dt) {
   game.clock += dt;
   game.told = clamp(game.clock / YOURS.seconds);
   idle = track.head - track.front < 130 && !track.cracks.length ? idle + dt : Math.min(idle, 0);
-  if (idle > 0.5) banner("बोलते रहो!", "Keep talking!");
+  if (idle > 0.5) banner(text.keepOn, "Keep talking!");
   else if (game.clock > 6) banner();
   if (idle < YOURS.silence) return;
   idle = -2;
@@ -452,10 +450,10 @@ function finish() {
   $("questions").replaceChildren();
   banner(), announce(), offer([]), ear.turn(null);
   won ? sound.home() : sound.bell(3);
-  const { byVoice } = game, again = [["फिर से खेलो", "Play again", () => start(byVoice)]];
-  if (!won && level) again.push([`पड़ाव ${level + 1} से`, `From level ${level + 1}`, () => start(byVoice, level), true]);
-  else again.push(["शुरुआत", "Home", () => home(), true]);
-  printTicket({ won, level: level + 1, stop: byVoice ? YOURS.stop : LEVELS.at(-1).stop, score, best, coaches: track.coaches, words }, again);
+  const { byVoice } = game, again = [[text.again, "Play again", () => start(byVoice)]];
+  if (!won && level) again.push([words("fromLevel", { n: level + 1 }), `From level ${level + 1}`, () => start(byVoice, level), true]);
+  else again.push([text.home, "Home", () => home(), true]);
+  printTicket({ won, level: level + 1, stop: text.stations[byVoice && ours ? "yours" : LEVELS.at(-1).tale], score, best, coaches: track.coaches, words }, again);
 }
 
 // ---------- every frame ----------
@@ -514,7 +512,7 @@ function frame(now) {
   if (scene === "title") drawPictures(pictures, t, TAPS);
   if (game) {
     danger(world.c, world, track, t);
-    hud(world.c, world, track, { score: game.score, route: { at: game.level + (scene === "arrive" || scene === "ticket" ? (game.over ? game.told : 1) : game.told), stops: game.byVoice ? LAST + 1 : LAST } }, t);
+    hud(world.c, world, track, { score: game.score, route: { at: game.level + (scene === "arrive" || scene === "ticket" ? (game.over ? game.told : 1) : game.told), stops: game.byVoice && ours ? LAST + 1 : LAST } }, t);
     if (game.said) boast(world.c, world, track, game.said);
     farewell(world.c, world);
     ear.level(clamp(loud * 7));
@@ -529,13 +527,22 @@ function frame(now) {
 function drawLevels() {
   const reached = new URLSearchParams(location.search).get("levels") === "all" ? LAST : memory.get("reached", 0);
   $("levels").replaceChildren(
-    make("span", "", ...both("पड़ाव", "Levels")),
-    ...Array.from({ length: TAPS ? LAST : LAST + 1 }, (_, i) => Object.assign(make("button", "", String(i + 1)), { disabled: i > reached, onclick: () => start(!TAPS, i), title: i > reached ? "Finish the level before it first" : "" })),
+    make("span", "", ...both(text.level, "Levels")),
+    ...Array.from({ length: TAPS || !ours ? LAST : LAST + 1 }, (_, i) => Object.assign(make("button", "", String(i + 1)), { disabled: i > reached, onclick: () => start(!TAPS, i), title: i > reached ? "Finish the level before it first" : "" })),
   );
 }
+
+// The words on the title board, and the row of languages to choose from
+for (const place of document.querySelectorAll("[data-text]")) {
+  const { text: key, en } = place.dataset;
+  place.replaceChildren(...(en ? both(text[key], en.replace("Hindi", ENGLISH)) : [text[key]]));
+}
+document.title = text.name;
+$("languages").replaceChildren(...languages.map((l) => Object.assign(make("a", l.code === code ? "chosen" : "", l.name), { href: `?lang=${l.code.slice(0, 2)}`, title: l.english, lang: l.code.slice(0, 2) })));
+
 $("talk").onclick = () => start(true);
 $("tap").onclick = () => start(false);
 
-await Promise.all(["700 25px 'Baloo 2'", "400 40px 'Yatra One'"].map((font) => document.fonts.load(font, "अa")));
+await Promise.all(["700 25px 'Baloo 2'", "400 40px 'Yatra One'"].map((font) => document.fonts.load(font, `${text.name}a`)));
 home();
 requestAnimationFrame(frame);

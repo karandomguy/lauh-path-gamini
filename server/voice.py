@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 from base64 import b64decode
+from functools import cache
 from itertools import combinations
 from pathlib import Path
 
@@ -19,7 +20,7 @@ from sarvamai.core.api_error import ApiError
 
 from . import diary
 from .sarvam import SarvamError, sarvam
-from .tale import tales
+from .tale import languages, screen_text, tales
 
 READY = Path(__file__).parent.parent / "web" / "voice"  # recorded lines that ship with the game
 CAST = {
@@ -27,25 +28,18 @@ CAST = {
     "dadi": {"speaker": "shalini_enhi_companion", "pace": 1.0},
     "announcer": {"speaker": "simran_hi_news_breaking", "pace": 1.05},
 }
-SAYINGS = {
-    "praise-1": ("dadi", "शाबाश!"),
-    "praise-2": ("dadi", "वाह!"),
-    "praise-3": ("dadi", "बहुत ख़ूब!"),
-    "praise-4": ("dadi", "क्या बात है!"),
-    "praise-5": ("dadi", "जीते रहो!"),
-    "pure": ("dadi", "अरे वाह! इतनी शुद्ध हिंदी!"),
-    "first": ("dadi", "शाबाश! बस, यही खेल है।"),
-    "yours": ("dadi", "मेरी कहानी ख़त्म। अब कहानी तुम सुनाओ!"),
-    "gone-sharma": ("announcer", "शर्मा जी गाड़ी से गिर गए हैं।"),
-    "gone-papa": ("announcer", "पापा गाड़ी से गिर गए हैं।"),
-    "gone-chintu": ("announcer", "चिंटू गाड़ी से गिर गया है।"),
-    "gone-mummy": ("announcer", "मम्मी गाड़ी से गिर गई हैं।"),
-}
+CODES = {"or-IN": "od-IN"}  # Bulbul's name for Odia
 
 
-def script(language: str = "hi-IN") -> dict[str, tuple[str, str]]:
+@cache
+def script(language: str) -> dict[str, tuple[str, str]]:
     """Every line the game can say: its name, who says it and the text."""
-    lines = dict(SAYINGS)
+    text = screen_text(language)
+    lines = {f"praise-{i}": ("dadi", praise) for i, praise in enumerate(text["praise"], 1)}
+    lines |= {"pure": ("dadi", text["pureVoice"]), "first": ("dadi", text["firstDone"])}
+    lines |= {f"gone-{who}": ("announcer", fell) for who, fell in text["fell"].items()}
+    if "yoursVoice" in text:
+        lines["yours"] = ("dadi", text["yoursVoice"])
     for tale in tales(language).values():
         lines[f"title-{tale.id}"] = ("dadi", f"{tale.title}!")
         for i in range(len(tale.lines)):
@@ -54,39 +48,39 @@ def script(language: str = "hi-IN") -> dict[str, tuple[str, str]]:
                 for chosen in combinations(swaps, count):
                     lines["-".join([tale.id, str(i + 1), *chosen]).replace(" ", "_")] = ("dadi", tale.spoken(i, set(chosen)))
         for english, own in tale.accepts.items():
-            lines[f"means-{english}".replace(" ", "_")] = ("announcer", f"{english} यानी {own[0]}।")
+            lines[f"means-{english}".replace(" ", "_")] = ("announcer", f"{english} {text['means']} {own[0]}।")
     return lines
 
 
-SCRIPT = script()
 busy = asyncio.Semaphore(4)
-speaking: dict[str, asyncio.Task[bytes]] = {}
+speaking: dict[tuple[str, str], asyncio.Task[bytes]] = {}
 
 
-async def speak(name: str) -> bytes:
+async def speak(language: str, name: str) -> bytes:
     """The line as MP3. Two players who ask at once share one request."""
     for folder in (READY, diary.RECORDINGS / "voice"):
-        if (file := folder / f"{name}.mp3").exists():
+        if (file := folder / language / f"{name}.mp3").exists():
             return file.read_bytes()
-    if name not in speaking:
-        speaking[name] = asyncio.create_task(record(name))
-        speaking[name].add_done_callback(lambda _: speaking.pop(name, None))
-    return await asyncio.shield(speaking[name])
+    line = (language, name)
+    if line not in speaking:
+        speaking[line] = asyncio.create_task(record(language, name))
+        speaking[line].add_done_callback(lambda _: speaking.pop(line, None))
+    return await asyncio.shield(speaking[line])
 
 
-async def record(name: str) -> bytes:
-    who, text = SCRIPT[name]
+async def record(language: str, name: str) -> bytes:
+    who, text = script(language)[name]
     try:
         async with busy:
-            with diary.timed("bulbul", line=name):
+            with diary.timed("bulbul", language=language, line=name):
                 reply = await sarvam().text_to_speech.convert(
-                    text=text, language_code="hi-IN", model="bulbul:v4-flash", output_audio_codec="mp3", **CAST[who]
+                    text=text, language_code=CODES.get(language, language), model="bulbul:v4-flash", output_audio_codec="mp3", **CAST[who]
                 )
     except (ApiError, httpx.HTTPError) as error:
         # The game shows the words anyway, so a missing voice is no reason to stop.
-        raise SarvamError(f"No voice for {name}: {getattr(error, 'body', None) or error!r}") from error
+        raise SarvamError(f"No voice for {language} {name}: {getattr(error, 'body', None) or error!r}") from error
     sound = b64decode(reply.audios[0])
-    folder = diary.RECORDINGS / "voice"
+    folder = diary.RECORDINGS / "voice" / language
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{name}.mp3").write_bytes(sound)
     return sound
@@ -96,9 +90,16 @@ async def record_all() -> None:
     from dotenv import load_dotenv
 
     load_dotenv(Path(__file__).parent.parent / ".env")
-    done = await asyncio.gather(*(speak(name) for name in SCRIPT), return_exceptions=True)
-    failed = {name: error for name, error in zip(SCRIPT, done) if isinstance(error, BaseException)}
-    print(f"{len(done) - len(failed)} of {len(SCRIPT)} lines are ready.", *(f"{name}: {error}" for name, error in failed.items()), sep="\n")
+    for language in languages():
+        lines = script(language)
+        for rest in (20, 40, 60, 0):  # seconds. Sarvam only takes so many lines in a minute
+            done = await asyncio.gather(*(speak(language, name) for name in lines), return_exceptions=True)
+            failed = [error for error in done if isinstance(error, BaseException)]
+            if not failed or not rest:
+                break
+            print(f"{screen_text(language)['english']}: {len(failed)} lines to go. Waiting {rest} seconds.")
+            await asyncio.sleep(rest)
+        print(f"{screen_text(language)['english']}: {len(done) - len(failed)} of {len(lines)} lines are ready.", *failed, sep="\n")
 
 
 if __name__ == "__main__":

@@ -10,15 +10,16 @@ import shutil
 import sys
 from pathlib import Path
 
-from .tale import tales
+from .tale import languages, pack
 
 WEB = Path(__file__).parent.parent / "web"
 
 
-def build(folder: Path, language: str = "hi-IN") -> None:
+def build(folder: Path) -> None:
     shutil.copytree(WEB, folder, ignore=shutil.ignore_patterns("test.*", "style.css"), dirs_exist_ok=True)
     (folder / "api").mkdir(exist_ok=True)
-    (folder / "api" / "tales.json").write_text(json.dumps([tale.shown() for tale in tales(language).values()], ensure_ascii=False), "utf-8")
+    for language in languages():
+        (folder / "api" / f"{language}.json").write_text(json.dumps(pack(language), ensure_ascii=False), "utf-8")
     page = folder / "index.html"
     page.write_text(page.read_text("utf-8").replace("<body>", '<body class="taps">'), "utf-8")
 

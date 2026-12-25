@@ -306,8 +306,8 @@ export function station(c, x, name, english, night) {
   c.fillStyle = INK;
   c.textAlign = "center";
   c.font = "700 39px 'Baloo 2'";
-  c.fillText(name, -380, -238);
+  c.fillText(name, -380, -238, 192);
   c.font = "700 20px 'Baloo 2'";
-  c.fillText(english, -380, -209);
+  c.fillText(english, -380, -209, 192);
   c.restore();
 }

@@ -1,6 +1,6 @@
 // The engine, the coaches and what happens to a coach that is lost.
 import { INK, box, line, oval, shape } from "./pen.js";
-import { NAMES } from "./people.js";
+import { text } from "./text.js";
 
 const PAINT = { dadi: "#2c62a8", mummy: "#b81f58", chintu: "#e08a1e", papa: "#8a2331", sharma: "#4a6785" };
 const BRASS = "#e8b03a", STEEL = "#c9d2d6", GREEN = "#1f5a50", DARK = "#16302e", RED = "#a92a1f";
@@ -69,7 +69,7 @@ export function engine(c, travelled, night) {
   c.fillStyle = INK;
   c.font = "700 13px 'Baloo 2'";
   c.textAlign = "center";
-  c.fillText("लौह पथ गामिनी", -113, -70);
+  c.fillText(text.name, -113, -70, 72);
   // cowcatcher
   shape(c, "M2,-24 L30,-3 L-8,-3 L-8,-24Z", RED, 3);
   for (let i = 0; i < 3; i++) line(c, [1 + i * 6, -20 + i * 5, 1 + i * 8, -4], 2);
@@ -94,7 +94,7 @@ export function coach(c, person, travelled, t, look) {
   c.fillStyle = "#fff4d8";
   c.font = "700 21px 'Baloo 2'";
   c.textAlign = "center";
-  c.fillText(NAMES[person.who], 0, -29);
+  c.fillText(text.names[person.who], 0, -29, 106);
   c.restore();
 }
 

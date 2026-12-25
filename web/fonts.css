@@ -1,7 +1,33 @@
-/* Baloo 2 and Yatra One, both under the SIL Open Font License. */
+/* Baloo 2, its sisters and Yatra One, all under the SIL Open Font License. */
 @font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-2-devanagari-500-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D; }
 @font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-2-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
 @font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-2-devanagari-700-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D; }
 @font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-2-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
 @font-face { font-family: "Yatra One"; src: url(fonts/yatra-one-devanagari-400-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D; }
 @font-face { font-family: "Yatra One"; src: url(fonts/yatra-one-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+
+/* The other scripts: sisters of Baloo 2, under the same names and with the same line height, so that no style has to change. */
+@font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-da-2-bengali-500-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0980-09FF; }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-da-2-bengali-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0980-09FF; }
+@font-face { font-family: "Yatra One"; src: url(fonts/baloo-da-2-bengali-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0980-09FF; }
+@font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-paaji-2-gurmukhi-500-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0A00-0A7F; }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-paaji-2-gurmukhi-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0A00-0A7F; }
+@font-face { font-family: "Yatra One"; src: url(fonts/baloo-paaji-2-gurmukhi-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0A00-0A7F; }
+@font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-bhai-2-gujarati-500-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0A80-0AFF; }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-bhai-2-gujarati-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0A80-0AFF; }
+@font-face { font-family: "Yatra One"; src: url(fonts/baloo-bhai-2-gujarati-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0A80-0AFF; }
+@font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-bhaina-2-oriya-500-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0B00-0B7F; }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-bhaina-2-oriya-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0B00-0B7F; }
+@font-face { font-family: "Yatra One"; src: url(fonts/baloo-bhaina-2-oriya-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0B00-0B7F; }
+@font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-thambi-2-tamil-500-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0B80-0BFF; }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-thambi-2-tamil-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0B80-0BFF; }
+@font-face { font-family: "Yatra One"; src: url(fonts/baloo-thambi-2-tamil-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0B80-0BFF; }
+@font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-tammudu-2-telugu-500-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0C00-0C7F; }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-tammudu-2-telugu-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0C00-0C7F; }
+@font-face { font-family: "Yatra One"; src: url(fonts/baloo-tammudu-2-telugu-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0C00-0C7F; }
+@font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-tamma-2-kannada-500-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0C80-0CFF; }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-tamma-2-kannada-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0C80-0CFF; }
+@font-face { font-family: "Yatra One"; src: url(fonts/baloo-tamma-2-kannada-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0C80-0CFF; }
+@font-face { font-family: "Baloo 2"; font-weight: 500; src: url(fonts/baloo-chettan-2-malayalam-500-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0D00-0D7F; }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(fonts/baloo-chettan-2-malayalam-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0D00-0D7F; }
+@font-face { font-family: "Yatra One"; src: url(fonts/baloo-chettan-2-malayalam-700-normal.woff2) format("woff2"); ascent-override: 108%; descent-override: 52%; unicode-range: U+0D00-0D7F; }

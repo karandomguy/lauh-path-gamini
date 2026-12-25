@@ -2,19 +2,19 @@ import asyncio
 
 import pytest
 
-from server.english import LATIN
-from server.match import contains, plain_words
+from server.english import LATIN, plain
+from server.match import alike, contains, plain_words
 from server.quiz import Quiz
 from server.saaras import Heard, Word
-from server.tale import tales
-from server.voice import READY, SCRIPT
+from server.tale import languages, screen_text, tales
+from server.voice import READY, script
 
 from .test_referee import FakeClient
 
-TALES = tales("hi-IN")
+TALES, SCRIPT = tales("hi-IN"), script("hi-IN")
 
 
-@pytest.mark.parametrize("tale", TALES.values(), ids=lambda t: t.id)
+@pytest.mark.parametrize("tale", [pytest.param(tale, id=f"{code}-{tale.id}") for code in languages() for tale in tales(code).values()])
 def test_every_answer_belongs_to_one_word_only(tale):
     for english, accepts in tale.accepts.items():
         assert len(set(accepts)) == len(accepts) and not any(LATIN.search(own) for own in accepts)
@@ -37,13 +37,32 @@ def test_dadi_can_say_every_line_both_ways():
     assert "tortoise-5-shade-sleep" in SCRIPT and "crow-7-hard_work" in SCRIPT
 
 
-def test_every_line_ships_with_the_game():
-    assert {file.stem for file in READY.glob("*.mp3")} == set(SCRIPT)
+@pytest.mark.parametrize("language", [folder.name for folder in READY.iterdir()])
+def test_every_line_ships_with_the_game(language):
+    assert {file.stem for file in (READY / language).glob("*.mp3")} == set(script(language))
+
+
+@pytest.mark.parametrize("language", languages())
+def test_each_language_has_the_same_stories_and_all_its_words(language):
+    for id, tale in tales(language).items():
+        assert set(tale.accepts) == set(TALES[id].accepts) and len(tale.lines) == len(TALES[id].lines)
+        assert all(len(own) >= 2 for own in tale.accepts.values())
+        for english in tale.accepts:
+            assert tale.spoken(tale.line_of(english), {english}).count(english) == 1
+    text, hindi = screen_text(language), screen_text("hi-IN")
+    for key in text:
+        assert type(text[key]) is type(hindi[key]) and (not isinstance(text[key], str) or text[key].count("{") == hindi[key].count("{")), key
+
+
+def test_other_scripts_are_as_forgiving_as_hindi():
+    same = {"காட்டில்": "காடு", "తోటలో": "తోట", "ಕಾಡಿನಲ್ಲಿ": "ಕಾಡು", "জঙ্গলে": "জঙ্গল", "શિકારીએ": "શિકારી", "വെള്ളത്തിൽ": "വെള്ളം", "ਮੱਦਦ": "ਮਦਦ", "শিকারী": "শিকারি", "जंगलात": "जंगल"}
+    assert not [said for said, wanted in same.items() if not alike(plain(said), plain(wanted))]
+    assert not alike(plain("தோட்டம்"), plain("காடு")) and not alike(plain("ছায়া"), plain("ঘুম"))
 
 
 def answers(tale: str, asked: dict[int, str], *said, client=None) -> list[tuple]:
     async def run():
-        quiz = Quiz(TALES[tale], client or FakeClient())
+        quiz = Quiz(TALES[tale], client or FakeClient(), screen_text("hi-IN")["glue"])
         for id, english in asked.items():
             quiz.ask(id, english)
         for piece, (text, final) in enumerate(said):
@@ -76,7 +95,7 @@ def test_a_wrong_word_is_called_out_but_mumbling_is_not():
 def test_the_rest_of_a_right_answer_is_not_called_wrong():
     # From a real game: Saaras wrote महल, then महल के for the same breath, and people read out the words around the gap.
     async def run() -> list[str]:
-        quiz = Quiz(TALES["khichdi"], FakeClient())
+        quiz = Quiz(TALES["khichdi"], FakeClient(), screen_text("hi-IN")["glue"])
         quiz.ask(0, "palace"), quiz.ask(1, "heat")
         for final, piece, text in [(False, 0, "महल"), (True, 0, "महल के"), (True, 1, "दीये से"), (True, 2, "रसोई"), (False, 3, "गर्मी")]:
             quiz.hear(Heard(final, piece, [Word(w) for w in text.split()]))
