@@ -1,0 +1,64 @@
+"""Dadi's stories, and the words she can slip into English.
+
+A line in data/tales looks like "एक घने {जंगल|forest} में एक शेर सो रहा था।". Dadi says
+either word. When she says the English one, the player must give an own word.
+A star marks pure Hindi, such as जल* for water. It scores double.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+TALES = Path(__file__).parent.parent / "data" / "tales"
+SWAP = re.compile(r"\{([^|}]+)\|([^}]+)\}")
+
+
+@dataclass(frozen=True)
+class Tale:
+    id: str
+    title: str
+    english: str
+    lines: list[str]
+    accepts: dict[str, list[str]]  # English word to own words: the everyday one, then the pure ones, then the rest
+    pure: set[str]
+
+    def spoken(self, line: int, swapped: set[str]) -> str:
+        """The line as Dadi says it."""
+        return SWAP.sub(lambda m: m[2] if m[2] in swapped else m[1], self.lines[line])
+
+    def line_of(self, english: str) -> int:
+        return next(i for i, line in enumerate(self.lines) if f"|{english}}}" in line)
+
+    def swaps(self, line: int) -> list[str]:
+        return [m[2] for m in SWAP.finditer(self.lines[line])]
+
+    def words(self, line: int) -> list[dict]:
+        """The line cut into planks."""
+        planks = []
+        for bit in re.findall(r"\{[^}]+\}\S*|[^\s{]+", self.lines[line]):
+            swap = SWAP.match(bit)
+            text = (swap[1] if swap else bit).strip("।,!?.…")
+            planks.append({"text": text, "english": swap[2]} if swap else {"text": text})
+        return planks
+
+    def shown(self) -> dict:
+        lines = [self.words(i) for i in range(len(self.lines))]
+        return {"id": self.id, "title": self.title, "english": self.english, "lines": lines, "accepts": self.accepts, "pure": sorted(self.pure)}
+
+
+@cache
+def tales(language: str) -> dict[str, Tale]:
+    found = {}
+    file = TALES / f"{language}.json"
+    for t in json.loads(file.read_text("utf-8")) if file.exists() else []:
+        first = {english: own for line in t["lines"] for own, english in SWAP.findall(line)}
+        starred = {english: [own, *sorted(t["also"].get(english, []), key=lambda w: not w.endswith("*"))] for english, own in first.items()}
+        accepts = {english: [own.rstrip("*") for own in words] for english, words in starred.items()}
+        pure = {own[:-1] for words in starred.values() for own in words if own.endswith("*")}
+        lines = [line.replace("*", "") for line in t["lines"]]
+        found[t["id"]] = Tale(t["id"], t["title"], t["english"], lines, accepts, pure)
+    return found
