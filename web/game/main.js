@@ -133,7 +133,12 @@ async function start(byVoice, from = 0) {
 const listening = () => (scene === "yours" || scene === "ready" ? true : ["tell", "ask"].includes(scene) && track.cracks.length > 0 && track.now > game.openAt);
 
 function connect(path, onMessage) {
-  return openLine({ path, onMessage, onEnd: ({ done, error }) => (done ? game && (game.summary = done) : home(error)) });
+  const mine = game;
+  return openLine({ path, onMessage: (news) => game === mine && onMessage(news), onEnd: ({ done, error }) => {
+    if (game !== mine || scene === "ticket") return;
+    if (done) game.summary = done;
+    else home(error);
+  } });
 }
 
 async function tale(mine, level) {
@@ -442,10 +447,12 @@ function yoursStep(dt) {
 // ---------- the ticket ----------
 
 function finish() {
-  const won = !game.over, { score, level, words } = game, best = Math.max(score, memory.get("best", 0));
+  const won = !game.over, { score, level, words: answered } = game, best = Math.max(score, memory.get("best", 0));
   memory.set("best", best);
   game.mic?.close();
+  game.line?.stop();
   game.line = null;
+  track.cracks = [];
   scene = "ticket";
   $("questions").replaceChildren();
   banner(), announce(), offer([]), ear.turn(null);
@@ -453,7 +460,7 @@ function finish() {
   const { byVoice } = game, again = [[text.again, "Play again", () => start(byVoice)]];
   if (!won && level) again.push([words("fromLevel", { n: level + 1 }), `From level ${level + 1}`, () => start(byVoice, level), true]);
   else again.push([text.home, "Home", () => home(), true]);
-  printTicket({ won, level: level + 1, stop: text.stations[byVoice && ours ? "yours" : LEVELS.at(-1).tale], score, best, coaches: track.coaches, words }, again);
+  printTicket({ won, level: level + 1, stop: text.stations[byVoice && ours ? "yours" : LEVELS.at(-1).tale], score, best, coaches: track.coaches, words: answered }, again);
 }
 
 // ---------- every frame ----------
