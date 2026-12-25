@@ -36,16 +36,7 @@ It is also for people who are only starting. Every word shows how it sounds in E
 
 ## Sarvam is the game
 
-```mermaid
-flowchart TB
-  D["Dadi tells a story and slips in an English word<br/><b>Bulbul v4 Flash</b>"] --> Y["The track breaks, and you say the word in your language<br/>It is heard live by <b>Saaras v4</b>"]
-  Y --> P{"Not on our list?<br/><b>Sarvam Prism</b><br/>compares the meanings"}
-  P -- same --> G["The track is mended"]
-  P -- different --> M{"<b>Sarvam 105B</b><br/>says what the word<br/>does mean"}
-  M -- "the right word, misheard" --> G
-  M -- "another word" --> T["“पेड़ means tree. Try again!”"]
-  T --> Y
-```
+![Bulbul v4 Flash tells the story and slips in an English word, which breaks the track. Saaras v4 hears your answer live. A word on our list counts at once. If it is not listed, Sarvam Prism decides whether it means the same. If not, Sarvam 105B says what the word does mean, or rescues a right word that was misheard](docs/how.png)
 
 | Product | Job in the game | Without it | Code |
 | --- | --- | --- | --- |
