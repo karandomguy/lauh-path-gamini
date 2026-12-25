@@ -2,8 +2,8 @@
 
 Dadi has said one or two English words, and the player says what they are in
 their own language. Our own list answers at once, from partial text. If the player finds a
-word we did not think of, Sarvam Prism decides. After a wrong word, Sarvam 105B says
-what it means.
+word we did not think of, Sarvam Prism decides. If Prism says no, Sarvam 105B says
+what the word means, so the player learns from it.
 """
 
 from __future__ import annotations
@@ -13,13 +13,13 @@ from dataclasses import dataclass, field
 
 from .english import LATIN, plain
 from .helpers import Helpers
-from .match import contains, plain_words
+from .match import contains, nearest, plain_words
 from .meaning import in_english, same_meaning
 from .saaras import Heard
 from .tale import Tale, screen_text
 
 SURE = 0.7  # how sure Prism must be. In real games a wrong word once got 0.67, and good ones 0.73 or more
-PATIENCE = 3  # seconds. After that you are busy with your next try
+PATIENCE = 1.5  # seconds. 105B takes 0.15 as a rule
 
 
 @dataclass
@@ -108,10 +108,20 @@ class Quiz(Helpers):
             return
         if english:
             return self.tell("english", text=english)
-        self.tell("wrong", text=text)
-        if len(own.split()) > 2:
-            return  # just talk
-        means = await asyncio.wait_for(in_english(self.client, self.language, own), PATIENCE)
-        # Too late if they are already trying another word. And if 105B thinks it was right, we had better keep quiet.
-        if means and turn == self.tries and self.waiting and means not in (question.english for question in self.waiting.values()):
-            self.tell("means", text=own, means=means)
+        just_talk = len(own.split()) > 2 or len(text.split()) > 4
+        means, is_english = (None, False) if just_talk else await self.translate(own)
+        if is_english:
+            return self.tell("english", text=own)
+        for question in list(self.waiting.values()):
+            if means and means.rstrip("s") == question.english.rstrip("s"):  # Saaras wrote छंव, and 105B still knew it was shade
+                return self.right(question, nearest(own, question.accepts) or own)
+        if turn == self.tries:  # otherwise they are already trying another word
+            self.tell("wrong", text=text, own=own, means=means)
+
+    async def translate(self, own: str) -> tuple[str | None, bool]:
+        """What the word means in English. The game never waits long for it."""
+        try:
+            return await asyncio.wait_for(in_english(self.client, self.language, own), PATIENCE)
+        except Exception as error:  # the network and the SDK raise many kinds
+            print(f"No meaning for {own}: {error!r}")
+            return None, False

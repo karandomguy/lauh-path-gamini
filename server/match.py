@@ -11,6 +11,7 @@ set of rules.
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
 
 from .english import plain
 
@@ -73,3 +74,26 @@ def contains(said: list[str], own: list[str]) -> bool:
     whole = sound("".join(own))
     runs = (sound("".join(said[i : i + size])) for size in range(1, len(own) + 2) for i in range(len(said) - size + 1))
     return any(run == whole or (len(whole) >= 8 and slips(run, whole) <= 1) for run in runs)
+
+
+# The bones of a word: its consonants, without the difference between k and g or t and d, which Tamil does not write
+BONES = {bone: letters for bone, letters in zip("KCTPSNMRLVH", ("कखगघ", "चछजझ", "टठडढतथदध", "पफबभ", "शषस", "ङञणनं", "म", "र", "लळ", "व", "ह"))}
+INDIAN = str.maketrans({letter: bone for bone, letters in BONES.items() for letter in letters})
+LATIN = [("sh", "S"), ("ch", "C"), ("dg", "C"), ("th", "T"), ("ph", "P"), ("ck", "K"), ("gh", ""), (r"c(?=[eiy])", "S"), (r"g(?=[ei])", "C"), ("[jz]", "C"), ("x", "KS"), ("[ckgq]", "K"), ("[td]", "T"), ("[pbf]", "P"), ("s", "S"), ("n", "N"), ("m", "M"), ("r", "R"), ("l", "L"), ("[vw]", "V"), ("h", "H")]
+
+
+def borrowed(own: str, english: str) -> bool:
+    """True if this is only the English word in Indian letters, such as गार्डन."""
+    a = re.sub("[^A-Z]", "", devanagari(plain(own)).translate(INDIAN))
+    b = english.lower()
+    for letters, bone in LATIN:
+        b = re.sub(letters, bone, b)
+    a, b = (re.sub(r"(.)\1+", r"\1", re.sub("[^A-Z]", "", bones)) for bones in (a, b))
+    return bool(a and b) and SequenceMatcher(None, a, b).ratio() >= 0.75
+
+
+def nearest(said: str, listed: list[str]) -> str | None:
+    """The word on our list that sounds most like this one, if any comes close."""
+    close = {own: SequenceMatcher(None, sound(plain(said)), sound(plain(own))).ratio() for own in listed}
+    best = max(close, key=close.get)
+    return best if close[best] >= 0.6 else None

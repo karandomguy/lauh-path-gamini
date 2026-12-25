@@ -6,7 +6,7 @@ from types import SimpleNamespace as Thing
 import pytest
 
 from server.english import LATIN, plain
-from server.match import alike, contains, plain_words
+from server.match import alike, borrowed, contains, plain_words
 from server.quiz import Quiz
 from server.saaras import Heard, Word
 from server.tale import MEANING, languages, screen_text, tales
@@ -88,7 +88,7 @@ def answers(tale: str, asked: dict[int, str], *said, client=None) -> list[tuple]
             while quiz.helpers:
                 await asyncio.gather(*quiz.helpers)
         news = [quiz.events.get_nowait() for _ in range(quiz.events.qsize())]
-        return [(n["type"], n.get("means") or n.get("own") or n.get("text")) for n in news if n["type"] != "heard"]
+        return [(n["type"], *[n[k] for k in ("own", "means", "text") if n.get(k)][: 2 if n.get("means") else 1]) for n in news if n["type"] != "heard"]
 
     return asyncio.run(run())
 
@@ -107,16 +107,29 @@ def test_a_good_word_that_we_forgot_counts_too():
 
 
 def test_a_wrong_word_is_called_out_but_mumbling_is_not():
-    assert answers("crow", {0: "idea"}, ("पानी", True), ("हाँ तो", True), ("तरकीब", True)) == [("wrong", "पानी"), ("means", "water"), ("right", "तरकीब")]
+    assert answers("crow", {0: "idea"}, ("पानी", True), ("हाँ तो", True), ("तरकीब", True)) == [("wrong", "पानी", "water"), ("right", "तरकीब")]
 
 
 def test_a_wrong_word_is_explained():
-    client = FakeClient(means={"पेड़": "tree", "महाराज": "great king", "क्या बोलेंगे": "what will they say then", "वन्य": "forest", "फ़ॉरेस्ट": None})
+    client = FakeClient(means={"पेड़": "tree", "फ़ॉरेस्ट": "forest", "गार्डन": "garden", "देखना भाई": "to see brother"})
     ask = lambda text: answers("lion", {0: "forest"}, (text, True), client=client)
-    assert ask("पेड़।") == [("wrong", "पेड़।"), ("means", "tree")]
-    assert ask("घने पेड़ में") == [("wrong", "घने पेड़ में"), ("means", "tree")], "the words around the gap are not the answer"
-    for nothing_to_say in ("क्या बोलेंगे?", "फ़ॉरेस्ट", "वन्य", "मुझे वो देखना है भाई"):
-        assert ask(nothing_to_say) == [("wrong", nothing_to_say)]
+    assert ask("पेड़।") == ask("घने पेड़ में") == [("wrong", "पेड़", "tree")], "the words around the gap are not the answer"
+    assert ask("कहानी ज़ोर से सुनाओ") == [("wrong", "कहानी ज़ोर सुनाओ")] and ask("मुझे वो देखना है भाई") == [("wrong", "देखना भाई")]
+    assert ask("फ़ॉरेस्ट") == [("english", "फ़ॉरेस्ट")] and ask("गार्डन") == [("english", "गार्डन")]
+
+
+def test_a_right_word_that_saaras_misheard_still_counts():
+    assert answers("tortoise", {0: "shade"}, ("छंव", True), client=FakeClient(means={"छंव": "shade"})) == [("right", "छाँव")]
+    assert answers("lion", {0: "forest"}, ("वनस्थली", True), client=FakeClient(means={"वनस्थली": "forests"})) == [("right", "वनस्थली")]
+
+
+def test_borrowed_words_are_told_from_our_own():
+    # What 105B said about these in a real test on 26 December
+    borrowed_ones = {"फ़ॉरेस्ट": "forest", "गार्डन": "garden", "ফরেস্ট": "forest", "ફોરેસ્ટ": "forest", "ਗਾਰਡਨ": "garden", "ଫରେଷ୍ଟ": "forest", "கார்டன்": "garden", "గార్డెన్": "garden", "ಗಾರ್ಡನ್": "garden", "ഗാർഡൻ": "garden", "वॉटर": "water", "चैलेंज": "challenge", "डिसीज़न": "decision", "आइडिया": "idea", "हार्ड वर्क": "hard work"}
+    our_own = {"मटका": "earthen pot", "फाड़ दिया": "tore apart", "तार": "wire", "दूध": "milk", "छंव": "shade", "বই": "book", "ਕਿਤਾਬ": "book", "ଘର": "home", "பால்": "milk", "ಬೆಕ್ಕು": "cat", "പൂച്ച": "cat", "ਰੁੱਖ": "tree"}
+    assert [own for own, means in borrowed_ones.items() if not borrowed(own, means)] == []
+    assert [own for own, means in our_own.items() if borrowed(own, means)] == []
+    assert answers("crow", {0: "water"}, ("दाढ़", True)) == [("wrong", "दाढ़", "teeth")], "it sounds a bit like teeth, but it is on our list"
 
 
 def test_dadis_own_english_is_not_an_answer():

@@ -16,6 +16,7 @@ from sarvamai import AsyncSarvamAI
 
 from . import diary
 from .english import plain
+from .match import borrowed
 from .tale import screen_text, tales
 
 ASK = (
@@ -49,18 +50,18 @@ async def same_meaning(client: AsyncSarvamAI, english: str, own: list[str], sent
 TRANSLATE = """Someone playing a word game said a word in {language}. Speech recognition wrote it down.
 Reply with JSON only: {{"means": "..."}}
 "means" is what the word means in everyday English: one to three plain words, lower case, no explanation.
-It is null if this is no real {language} word, if it is an English word in {language} script, or if it is just talk and not one word or phrase."""
+It is null if this is no real {language} word, or if it is just talk and not one word or phrase."""
 SHORT = re.compile(r"[a-z][a-z' -]{1,28}")
 
 translated: dict[tuple[str, str], str | None] = {}  # what 105B said before
 
 
-async def in_english(client: AsyncSarvamAI, language: str, own: str) -> str | None:
-    """What this word means, or nothing if we cannot say."""
+async def in_english(client: AsyncSarvamAI, language: str, own: str) -> tuple[str | None, bool]:
+    """What this word means, or nothing if we cannot say. And whether it is only English in Indian letters."""
     for tale in tales(language).values():  # our own words need no question
         for english, accepts in tale.accepts.items():
             if plain(own) in map(plain, accepts):
-                return english
+                return english, False
     if (language, own) not in translated:
         with diary.timed("105b", own=own) as facts:
             reply = await client.chat.completions(
@@ -79,4 +80,5 @@ async def in_english(client: AsyncSarvamAI, language: str, own: str) -> str | No
         if len(translated) > 5000:
             translated.clear()
         translated[language, own] = means if SHORT.fullmatch(means) and len(means.split()) <= 3 else None
-    return translated[language, own]
+    means = translated[language, own]
+    return means, bool(means) and borrowed(own, means)
