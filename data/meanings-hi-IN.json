@@ -1,0 +1,4 @@
+{
+  "same": [["office", "दफ़्तर"], ["office", "कार्यालय"], ["meeting", "बैठक"], ["late", "देर"], ["phone", "दूरभाष"], ["traffic", "यातायात"], ["actually", "असल में"], ["actually", "दरअसल"], ["cancel", "रद्द"], ["plan", "योजना"], ["free", "ख़ाली"], ["tension", "चिंता"], ["boss", "मालिक"], ["ready", "तैयार"], ["doctor", "चिकित्सक"], ["computer", "संगणक"]],
+  "different": [["office", "घर"], ["meeting", "झगड़ा"], ["late", "जल्दी"], ["phone", "किताब"], ["traffic", "बारिश"], ["actually", "कभी नहीं"], ["cancel", "शुरू"], ["plan", "खाना"], ["free", "महँगा"], ["tension", "ख़ुशी"], ["boss", "नौकर"], ["ready", "बंद"], ["doctor", "रसोइया"], ["computer", "घड़ी"], ["office", "ऑफ़िस"], ["ticket", "टिकट"]]
+}
