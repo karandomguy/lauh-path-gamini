@@ -14,7 +14,7 @@ from .line import LEFT, carry
 from .quiz import Quiz
 from .saaras import SETTINGS, Heard, Listener, listen
 from .sarvam import SarvamError, sarvam
-from .tale import languages, screen_text, tales
+from .tale import languages, tales
 
 LONGEST = 110  # seconds we listen to one level. The browser only sends sound while a word is waiting
 
@@ -28,7 +28,7 @@ async def tale(browser: WebSocket, id: str, language: str = "hi-IN") -> None:
     if not story:
         return await browser.close(4404)
     client = sarvam_or_none()
-    quiz = Quiz(story, client, screen_text(language)["glue"])
+    quiz = Quiz(story, client, language)
     best_first = [own for rank in range(12) for accepts in story.accepts.values() for own in accepts[rank : rank + 1]]
 
     async def note(message: dict, ear: Listener) -> None:
@@ -74,7 +74,7 @@ async def converse(
                     if event["final"]:
                         diary.write("heard", text=event["text"])
                 case what:
-                    diary.write(what, **{k: event[k] for k in ("id", "english", "own", "text") if event.get(k) not in (None, "")})
+                    diary.write(what, **{k: event[k] for k in ("id", "english", "own", "text", "means") if event.get(k) not in (None, "")})
 
     async def hear(heard: Heard) -> None:
         judge.hear(heard)

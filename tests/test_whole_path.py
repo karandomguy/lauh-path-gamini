@@ -128,8 +128,8 @@ def test_dadi_asks_and_the_player_answers(server):
             return json.load(reply)
 
     news, expected = asyncio.run(play())
-    verdicts = [(m["type"], m.get("own") or m.get("text")) for m in news if m["type"] in ("right", "wrong")]
-    assert verdicts == [("right", "जल"), ("wrong", "रसोई"), ("right", "सूझबूझ")]
+    verdicts = [(m["type"], m.get("means") or m.get("own") or m.get("text")) for m in news if m["type"] in ("right", "wrong", "means")]
+    assert verdicts == [("right", "जल"), ("wrong", "रसोई"), ("means", "kitchen"), ("right", "सूझबूझ")]
     assert "उपाय" in expected and "बाग़" in expected, "Saaras should know which words to expect"
 
 

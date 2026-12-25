@@ -75,9 +75,10 @@ export const ear = {
     said().className = "said yours";
     said().textContent = text;
   },
-  wrong(text) {
+  // The word that was wrong, what is wrong with it, and what to do now
+  wrong(word, why, now = "") {
     said().className = "said wrong";
-    said().replaceChildren(make("s", "", text), "Not that. Try again!");
+    said().replaceChildren(make("s", "", word), ` ${why}`, make("small", "", now));
   },
   // The word you said leaves the microphone and flies to the track.
   fly(text, [x, y]) {

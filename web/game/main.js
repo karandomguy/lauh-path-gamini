@@ -270,6 +270,8 @@ function offerTaps() {
   if (!next?.own) return offer([]);
   offer(choices(game.story, next.english), (word) => {
     if (next.own.includes(word)) return right({ id: next.id, own: word }), true;
+    const [means] = Object.entries(game.story.accepts).find(([, own]) => own.includes(word));
+    ear.wrong(word, `means “${means}”`, `Not “${next.english}”. Tap another one!`);
     sound.wrong();
     return false;
   });
@@ -282,8 +284,11 @@ function hear(news) {
   if (news.type === "right") return right(news);
   // While Dadi is still talking, what we hear may be her own voice from the speakers.
   if (scene !== "ask" || !track.cracks.length) return;
-  if (news.type === "heard") ear.heard(news.text);
-  else if (news.type === "wrong" && track.now > game.asking + 1) ear.wrong(news.text), sound.wrong();
+  if (news.type === "heard") return ear.heard(news.text);
+  if (track.now < game.asking + 1) return;
+  if (news.type === "means") return ear.wrong(news.text, `(${spelled(news.text, code)}) means “${news.means}”`, `Not “${track.cracks[0].english}”. Try again!`);
+  if (news.type === "english") ear.wrong(news.text, "is English", `Say it in ${ENGLISH}!`), sound.wrong();
+  if (news.type === "wrong") ear.wrong(news.text, "", "Not that. Try again!"), sound.wrong();
 }
 
 function right({ id, own }) {

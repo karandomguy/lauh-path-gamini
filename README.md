@@ -68,10 +68,11 @@ While you play on your own computer, `recordings/diary.jsonl` notes what was sai
 | **Bulbul v4 Flash** | Dadi, who says “एक घने forest में एक शेर सो रहा था” in one breath, and the station announcer | `server/voice.py` |
 | **Saaras v4**, realtime | Hears your answer while you are still saying it, and knows which words to expect | `server/saaras.py` |
 | **Sarvam Prism** | Decides whether a Hindi word that is not on our list means the same as the English one | `server/meaning.py` |
+| **Sarvam 105B** | Tells you what your word means when it was the wrong one: पेड़ means “tree”, not “forest” | `server/meaning.py` |
 
 ### Is the answer right?
 
-The Hindi list has about 250 answers for 44 words, and each other language has about 100 for 22. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count. The Indian scripts share one plan in Unicode, so the same rules know that காட்டில் is காடு (`server/match.py`). That needs no network, so a listed word counts while you are still saying it. If you find a word we did not think of, Prism decides. If you are wrong, you hear about it and try again (`server/quiz.py`).
+The Hindi list has about 250 answers for 44 words, and each other language has about 100 for 22. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count. The Indian scripts share one plan in Unicode, so the same rules know that காட்டில் is காடு (`server/match.py`). That needs no network, so a listed word counts while you are still saying it. If you find a word we did not think of, Prism decides. If you are wrong, you see what your word does mean, and try again. 105B has three seconds for that, and the game never waits for it. If you repeat Dadi's English word, you are told that it is English (`server/quiz.py`).
 
 The microphone only sends sound while a word is waiting.
 

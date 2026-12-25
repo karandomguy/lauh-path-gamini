@@ -1,16 +1,22 @@
-"""Ask Sarvam Prism whether your own word means the same as the English one.
+"""What the player's word means.
 
-Prism answers yes/no questions with a probability instead of text, so there is
-nothing to parse and the answer comes back fast enough for a game. Several
-words can go in one request.
+Sarvam Prism says whether it means the same as the English one. It answers yes/no
+questions with a probability instead of text, so there is nothing to parse and the
+answer comes back fast enough for a game. Several words can go in one request.
+
+If the word was wrong, Sarvam 105B says what it does mean, so you learn from it.
 """
 
 from __future__ import annotations
+
+import json
+import re
 
 from sarvamai import AsyncSarvamAI
 
 from . import diary
 from .english import plain
+from .tale import screen_text, tales
 
 ASK = (
     "Someone said an English word by mistake and then replaced it with a word from their own Indian language. "
@@ -38,3 +44,39 @@ async def same_meaning(client: AsyncSarvamAI, english: str, own: list[str], sent
         sure = {w: reply.answers[f"q{i}"].noul for i, w in enumerate(ask)}
         facts["sure"] = {word: round(chance, 2) for word, chance in sure.items()}
     return sure
+
+
+TRANSLATE = """Someone playing a word game said a word in {language}. Speech recognition wrote it down.
+Reply with JSON only: {{"means": "..."}}
+"means" is what the word means in everyday English: one to three plain words, lower case, no explanation.
+It is null if this is no real {language} word, if it is an English word in {language} script, or if it is just talk and not one word or phrase."""
+SHORT = re.compile(r"[a-z][a-z' -]{1,28}")
+
+translated: dict[tuple[str, str], str | None] = {}  # what 105B said before
+
+
+async def in_english(client: AsyncSarvamAI, language: str, own: str) -> str | None:
+    """What this word means, or nothing if we cannot say."""
+    for tale in tales(language).values():  # our own words need no question
+        for english, accepts in tale.accepts.items():
+            if plain(own) in map(plain, accepts):
+                return english
+    if (language, own) not in translated:
+        with diary.timed("105b", own=own) as facts:
+            reply = await client.chat.completions(
+                model="sarvam-105b",
+                messages=[
+                    {"role": "system", "content": TRANSLATE.format(language=screen_text(language)["english"])},
+                    {"role": "user", "content": own},
+                ],
+                response_format={"type": "json_object"},
+                reasoning_effort=None,  # None is how the docs switch it off. The word "none" is refused
+                temperature=0,
+                max_tokens=40,
+            )
+            facts["answer"] = reply.choices[0].message.content
+        means = str(json.loads(facts["answer"]).get("means") or "").strip().lower()
+        if len(translated) > 5000:
+            translated.clear()
+        translated[language, own] = means if SHORT.fullmatch(means) and len(means.split()) <= 3 else None
+    return translated[language, own]

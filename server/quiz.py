@@ -2,7 +2,8 @@
 
 Dadi has said one or two English words, and the player says what they are in
 their own language. Our own list answers at once, from partial text. If the player finds a
-word we did not think of, Sarvam Prism decides.
+word we did not think of, Sarvam Prism decides. After a wrong word, Sarvam 105B says
+what it means.
 """
 
 from __future__ import annotations
@@ -10,14 +11,15 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 
-from .english import plain
+from .english import LATIN, plain
 from .helpers import Helpers
 from .match import contains, plain_words
-from .meaning import same_meaning
+from .meaning import in_english, same_meaning
 from .saaras import Heard
-from .tale import Tale
+from .tale import Tale, screen_text
 
-SURE = 0.6  # how sure Prism must be. Wrong words get 0.3 at most in our notes
+SURE = 0.7  # how sure Prism must be. In real games a wrong word once got 0.67, and good ones 0.73 or more
+PATIENCE = 3  # seconds. After that you are busy with your next try
 
 
 @dataclass
@@ -30,13 +32,14 @@ class Question:
 
 
 class Quiz(Helpers):
-    def __init__(self, tale: Tale, client, glue: list[str] = ()):
+    def __init__(self, tale: Tale, client, language: str = "hi-IN"):
         super().__init__()
-        self.tale, self.client = tale, client
-        self.glue = {plain(word) for word in glue}  # words like "and", which are never an answer
+        self.tale, self.client, self.language = tale, client, language
+        self.glue = {plain(word) for word in screen_text(language)["glue"]}  # words like "and", which are never an answer
         self.waiting: dict[int, Question] = {}
         self.pieces: dict[int, list[str]] = {}  # what was said since the last right answer
         self.used: dict[int, int] = {}  # how many words of a piece an answer has already used up
+        self.tries = 0
         self.score = {"right": 0, "lost": 0}
 
     def ask(self, id: int, english: str) -> None:
@@ -58,6 +61,7 @@ class Quiz(Helpers):
         if not fresh:
             return
         self.pieces[heard.piece] = fresh
+        self.tries += 1
         self.tell("heard", text=text, final=heard.final)
         said = [word for piece in sorted(self.pieces) for word in self.pieces[piece]]
         for question in list(self.waiting.values()):
@@ -66,8 +70,14 @@ class Quiz(Helpers):
                 self.right(question, next((own for own in good if set(plain_words(own)) <= set(said)), good[0]))
         # Some people read out Dadi's words around the gap. That is no answer, so it cannot be a wrong one.
         story = self.glue.union(*(plain_words(question.sentence) for question in self.waiting.values()))
-        if heard.final and self.waiting and set(fresh) - story:
-            self.start(self.ask_prism(text, fresh, story))
+        if not heard.final or not self.waiting:
+            return
+        english = next((word for word in fresh if LATIN.search(word)), None)
+        if set(fresh) - story:
+            own = [word.text.strip(" .,!?…।") for word in heard.words if set(plain_words(word.text)) & (set(fresh) - story)]
+            self.start(self.ask_prism(text, fresh, story, english, " ".join(own)))
+        elif english:  # they said Dadi's word again
+            self.tell("english", text=english)
 
     def right(self, question: Question, own: str) -> None:
         if self.waiting.pop(question.id, None):
@@ -77,7 +87,7 @@ class Quiz(Helpers):
             self.pieces = {}
             self.tell("right", id=question.id, english=question.english, own=own)
 
-    async def ask_prism(self, text: str, said: list[str], story: set[str]) -> None:
+    async def ask_prism(self, text: str, said: list[str], story: set[str], english: str | None, own: str) -> None:
         """Was it a good word that we did not list? If not, say so."""
         tries = [" ".join(said[i : i + size]) for size in (1, 2, 3) for i in range(len(said) - size + 1)]
         tries = [t for t in tries if not set(t.split()) <= story][-9:]
@@ -92,7 +102,16 @@ class Quiz(Helpers):
                 return True
             return False
 
-        before = len(self.waiting)
+        before, turn = len(self.waiting), self.tries
         found = await asyncio.gather(*(settle(q) for q in list(self.waiting.values())), return_exceptions=True)
-        if not any(f is True for f in found) and len(self.waiting) == before:
-            self.tell("wrong", text=text)
+        if any(f is True for f in found) or len(self.waiting) != before:
+            return
+        if english:
+            return self.tell("english", text=english)
+        self.tell("wrong", text=text)
+        if len(own.split()) > 2:
+            return  # just talk
+        means = await asyncio.wait_for(in_english(self.client, self.language, own), PATIENCE)
+        # Too late if they are already trying another word. And if 105B thinks it was right, we had better keep quiet.
+        if means and turn == self.tries and self.waiting and means not in (question.english for question in self.waiting.values()):
+            self.tell("means", text=own, means=means)

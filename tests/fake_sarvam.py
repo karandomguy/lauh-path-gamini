@@ -126,6 +126,16 @@ async def prism(body: dict) -> dict:
     return {"model": "sarvam-prism", "answers": answers, "usage": {"input_tokens": 90, "output_tokens": 0}}
 
 
+@app.post("/v1/chat/completions")
+async def chat(body: dict) -> dict:
+    assert body["model"] == "sarvam-105b" and body["response_format"] == {"type": "json_object"}
+    assert body["reasoning_effort"] is None, 'the real one refuses "none"'
+    await asyncio.sleep(0.3)
+    answer = {"means": {"रसोई": "kitchen", "पेड़": "tree"}.get(body["messages"][-1]["content"])}
+    message = {"role": "assistant", "content": json.dumps(answer)}
+    return {"id": "fake", "object": "chat.completion", "created": 0, "model": "sarvam-105b", "choices": [{"index": 0, "finish_reason": "stop", "message": message}]}
+
+
 @app.post("/text-to-speech")
 async def speak(body: dict) -> dict:
     assert body["model"] == "bulbul:v4-flash"

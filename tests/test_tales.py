@@ -1,4 +1,5 @@
 import asyncio
+import json
 import re
 from types import SimpleNamespace as Thing
 
@@ -15,11 +16,15 @@ TALES, SCRIPT = tales("hi-IN"), script("hi-IN")
 
 
 class FakeClient:
-    """Answers like Prism, from a small table."""
+    """Answers like Prism and 105B, from small tables."""
 
-    def __init__(self, same: dict | None = None):
-        self.same, self.asked = same or {}, []
+    def __init__(self, same: dict | None = None, means: dict | None = None):
+        self.same, self.means, self.asked = same or {}, means or {}, []
         self.decisions = Thing(create=self.decide)
+        self.chat = Thing(completions=self.translate)
+
+    async def translate(self, messages, **_):
+        return Thing(choices=[Thing(message=Thing(content=json.dumps({"means": self.means.get(messages[-1]["content"])})))])
 
     async def decide(self, model, state, questions):
         owns = {k: q["instructions"].split("«")[1].split("»")[0] for k, q in questions.items()}
@@ -75,7 +80,7 @@ def test_other_scripts_are_as_forgiving_as_hindi():
 
 def answers(tale: str, asked: dict[int, str], *said, client=None) -> list[tuple]:
     async def run():
-        quiz = Quiz(TALES[tale], client or FakeClient(), screen_text("hi-IN")["glue"])
+        quiz = Quiz(TALES[tale], client or FakeClient())
         for id, english in asked.items():
             quiz.ask(id, english)
         for piece, (text, final) in enumerate(said):
@@ -83,7 +88,7 @@ def answers(tale: str, asked: dict[int, str], *said, client=None) -> list[tuple]
             while quiz.helpers:
                 await asyncio.gather(*quiz.helpers)
         news = [quiz.events.get_nowait() for _ in range(quiz.events.qsize())]
-        return [(n["type"], n.get("own") or n.get("text")) for n in news if n["type"] != "heard"]
+        return [(n["type"], n.get("means") or n.get("own") or n.get("text")) for n in news if n["type"] != "heard"]
 
     return asyncio.run(run())
 
@@ -102,13 +107,28 @@ def test_a_good_word_that_we_forgot_counts_too():
 
 
 def test_a_wrong_word_is_called_out_but_mumbling_is_not():
-    assert answers("crow", {0: "idea"}, ("पानी", True), ("हाँ तो", True), ("तरकीब", True)) == [("wrong", "पानी"), ("right", "तरकीब")]
+    assert answers("crow", {0: "idea"}, ("पानी", True), ("हाँ तो", True), ("तरकीब", True)) == [("wrong", "पानी"), ("means", "water"), ("right", "तरकीब")]
+
+
+def test_a_wrong_word_is_explained():
+    client = FakeClient(means={"पेड़": "tree", "महाराज": "great king", "क्या बोलेंगे": "what will they say then", "वन्य": "forest", "फ़ॉरेस्ट": None})
+    ask = lambda text: answers("lion", {0: "forest"}, (text, True), client=client)
+    assert ask("पेड़।") == [("wrong", "पेड़।"), ("means", "tree")]
+    assert ask("घने पेड़ में") == [("wrong", "घने पेड़ में"), ("means", "tree")], "the words around the gap are not the answer"
+    for nothing_to_say in ("क्या बोलेंगे?", "फ़ॉरेस्ट", "वन्य", "मुझे वो देखना है भाई"):
+        assert ask(nothing_to_say) == [("wrong", nothing_to_say)]
+
+
+def test_dadis_own_english_is_not_an_answer():
+    assert answers("lion", {0: "forest"}, ("forest", True)) == [("english", "forest")]
+    assert answers("crow", {0: "garden"}, ("garden बोला है मैंने", True)) == [("english", "garden")]
+    assert answers("lion", {0: "forest"}, ("forest", False)) == [], "they may not have finished"
 
 
 def test_the_rest_of_a_right_answer_is_not_called_wrong():
     # From a real game: Saaras wrote महल, then महल के for the same breath, and people read out the words around the gap.
     async def run() -> list[str]:
-        quiz = Quiz(TALES["khichdi"], FakeClient(), screen_text("hi-IN")["glue"])
+        quiz = Quiz(TALES["khichdi"], FakeClient())
         quiz.ask(0, "palace"), quiz.ask(1, "heat")
         for final, piece, text in [(False, 0, "महल"), (True, 0, "महल के"), (True, 1, "दीये से"), (True, 2, "रसोई"), (False, 3, "गर्मी")]:
             quiz.hear(Heard(final, piece, [Word(w) for w in text.split()]))
