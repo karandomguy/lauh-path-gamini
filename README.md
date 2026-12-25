@@ -85,7 +85,7 @@ The five stories also work without a microphone, a server or a key. This builds 
 python3 -m server.site site
 ```
 
-`.github/workflows/page.yml` does the same on every push and publishes the result with GitHub Pages.
+`.github/workflows/page.yml` does the same and publishes the result with GitHub Pages.
 
 ## Better stories, better words
 

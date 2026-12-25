@@ -1,9 +1,6 @@
 # Publishes the button version of the game, which needs no server and no key.
 name: Public page
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+on: workflow_dispatch
 permissions:
   contents: read
   pages: write
