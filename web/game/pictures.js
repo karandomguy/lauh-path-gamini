@@ -1,6 +1,6 @@
-// The three pictures on the title board. Together they are the whole game:
-// Dadi says it in English, you say or pick it in Hindi, and the track is fixed.
-import { INK, box, line, oval } from "./pen.js";
+// The two pictures on the title board. Between them is a card you can play, and together they are
+// the whole game: Dadi says it in English, you know it in Hindi, and the track is fixed.
+import { INK, box, oval } from "./pen.js";
 import { Person } from "./people.js";
 import { tales } from "./text.js";
 import { engine } from "./train.js";
@@ -87,23 +87,6 @@ function breaks(c, t, solved) {
   else board(c, 135, ROW + Math.abs(Math.sin(t * 9)) * 1.2, 74, "idea", "#dd4430", "#7f160d", "#fff", true);
 }
 
-// The microphone, for people who talk
-function talking(c, t) {
-  for (let i = 0; i < 3; i++) {
-    const k = (t * 0.7 + i / 3) % 1;
-    oval(c, 56, 78, 30 + k * 34, 30 + k * 34, null, 3, `rgba(201, 48, 31, ${0.55 * (1 - k)})`);
-  }
-  oval(c, 56, 78, 33, 33, RED, 4);
-  box(c, 47, 56, 18, 30, 9, "#fff8e6");
-  c.beginPath();
-  c.arc(56, 76, 16, 0.15, Math.PI - 0.15);
-  c.strokeStyle = "#fff8e6";
-  c.lineWidth = 4;
-  c.stroke();
-  line(c, [56, 92, 56, 100], 4, "#fff8e6");
-  say(c, 98, 12 + Math.sin(t * 3 + 2) * 2, `${idea}!`, "400 25px 'Yatra One'", "#1d6b45");
-}
-
 // The train waits at the gap until you mend it.
 function rolls(c, t, solved) {
   const mended = solved !== null, k = mended ? (solved < 1.4 ? ease(solved / 1.4) * 0.55 : 0.55 + ((solved - 1.4) * 0.3) % 1.5) : 0;
@@ -135,12 +118,10 @@ function rolls(c, t, solved) {
   }
 }
 
-const PICTURES = [breaks, talking, rolls];
+const PICTURES = [breaks, rolls];
 
-// `solved` is the time since the visitor picked the right word, or nothing. People who will talk
-// have nothing to pick here, so for them the pictures show it again and again.
-export function drawPictures(canvases, t, taps = false, solved = null) {
-  if (!taps) solved = t % 7 > 2.6 ? (t % 7) - 2.6 : null;
+// `solved` is the time since the visitor picked the right word on the card between them, or nothing.
+export function drawPictures(canvases, t, solved = null) {
   const sharp = Math.min(2, devicePixelRatio || 1);
   canvases.forEach((canvas, i) => {
     const wide = canvas.clientWidth, tall = (wide * 140) / 200;
@@ -151,6 +132,6 @@ export function drawPictures(canvases, t, taps = false, solved = null) {
     c.clearRect(0, 0, canvas.width, canvas.height);
     c.scale((wide * sharp) / 200, (wide * sharp) / 200);
     c.lineCap = c.lineJoin = "round";
-    if (!(taps && i === 1)) PICTURES[i](c, t, solved);
+    PICTURES[i](c, t, solved);
   });
 }

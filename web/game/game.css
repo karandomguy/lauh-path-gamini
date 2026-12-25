@@ -30,9 +30,7 @@ button:disabled { opacity: 0.6; }
 .board li { position: relative; display: flex; flex-direction: column; padding: 12px 12px 10px; border-radius: 12px; background: #f3e3bb; color: var(--ink); text-align: center; }
 .board li canvas { display: block; width: 100%; aspect-ratio: 200 / 140; margin-bottom: 8px; }
 .board li b { font-size: 17px; line-height: 1.2; text-wrap: balance; }
-#try { display: none; }
-.taps #try { display: grid; grid-template-rows: 1fr 1fr; gap: 11px; width: 100%; aspect-ratio: 200 / 140; margin-bottom: 8px; padding: 3px 4px 6px; }
-.taps .try canvas { display: none; }
+#try { display: grid; grid-template-rows: 1fr 1fr; gap: 11px; width: 100%; aspect-ratio: 200 / 140; margin-bottom: 8px; padding: 3px 4px 6px; }
 #try button { min-height: 0; padding: 0 6px; border: 3px solid var(--ink); border-radius: 10px; background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 #93660a; font: 400 22px/1.15 var(--big); }
 #try button .sound { display: block; margin-top: -1px; }
 #try .good { animation: beckon 1.8s infinite; }
@@ -40,11 +38,11 @@ button:disabled { opacity: 0.6; }
 .solved #try .good { background: #8fd6a4; box-shadow: 0 4px 0 var(--green); animation: none; }
 .solved #try button:not(.good) { opacity: 0.35; }
 @keyframes beckon { 0%, 60%, 100% { transform: none; } 70% { transform: scale(1.05) rotate(-1.5deg); } 80% { transform: scale(1.05) rotate(1.5deg); } }
-.taps:not(.solved) .try { box-shadow: 0 0 0 4px var(--gold); }
-.taps:not(.solved) .try::after { content: "Try it"; position: absolute; left: 50%; top: -15px; translate: -50% 0; padding: 1px 14px; border-radius: 20px; background: var(--red); color: var(--cream); font-weight: 700; font-size: 15px; white-space: nowrap; }
+body:not(.solved) .try { box-shadow: 0 0 0 4px var(--gold); }
+body:not(.solved) .try::after { content: "Try it"; position: absolute; left: 50%; top: -15px; translate: -50% 0; padding: 1px 14px; border-radius: 20px; background: var(--red); color: var(--cream); font-weight: 700; font-size: 15px; white-space: nowrap; }
 .sound { font: 600 0.62em/1.1 "Baloo 2", system-ui, sans-serif; opacity: 0.85; }
 #talk, .taps #tap { flex: 1; min-height: 66px; font-size: 29px; }
-.solved #tap { animation: ready 0.9s 3; }
+.solved #talk, .solved.taps #tap { animation: ready 0.9s 3; }
 @keyframes ready { 50% { box-shadow: 0 5px 0 #74160d, 0 0 0 9px rgba(255, 198, 41, 0.55); } }
 body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-size: 18px; }
 .board footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-top: 20px; font-size: 16px; }
@@ -183,9 +181,9 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
   .board ol { gap: 9px; margin-bottom: 16px; }
   .board li { padding: 8px 6px 7px; }
   .board li b { font-size: 14px; }
-  .taps .board li canvas { aspect-ratio: auto; height: 82px; object-fit: contain; }
-  .taps #try { aspect-ratio: auto; height: 82px; gap: 8px; padding: 6px 1px 4px; }
-  .taps:not(.solved) .try::after { font-size: 13px; top: -14px; padding-inline: 11px; }
+  .board li canvas { aspect-ratio: auto; height: 82px; object-fit: contain; }
+  #try { aspect-ratio: auto; height: 82px; gap: 8px; padding: 6px 1px 4px; }
+  body:not(.solved) .try::after { font-size: 13px; top: -14px; padding-inline: 11px; }
   #try button { padding: 0; border-width: 2px; font-size: 16px; }
   body:not(.taps) .board .buttons { flex-direction: column; align-items: stretch; }
   body:not(.taps) .board .buttons button { flex: none; min-height: 54px; }
@@ -226,7 +224,7 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
   #languages a { padding-inline: 6px; font-size: 14px; }
   .board ol { margin-bottom: 16px; }
   .board li { padding-block: 9px 7px; }
-  .board li canvas, .taps #try { width: 88%; margin-inline: auto; }
+  .board li canvas, #try { width: 88%; margin-inline: auto; }
   #try button { font-size: 20px; }
   .board .buttons button { min-height: 56px; }
   .board footer { margin-top: 14px; }

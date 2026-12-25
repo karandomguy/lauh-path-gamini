@@ -14,3 +14,8 @@ def test_the_button_version_needs_no_server(tmp_path):
         assert [t["id"] for t in pack["tales"]] == list(tales(language)) and pack["tales"][0]["accepts"]["water"][0] == water
         assert [known["code"] for known in pack["languages"]] == languages()
     assert not list((tmp_path / "site").glob("test.*")), "the speech test needs a server"
+
+
+def test_the_page_knows_where_the_voice_server_is(tmp_path):
+    build(tmp_path / "site", "https://voice.example.app/")
+    assert '<body data-voice="https://voice.example.app">' in (tmp_path / "site" / "index.html").read_text("utf-8")

@@ -98,15 +98,28 @@ Final text only arrives when a piece of speech ends, and a player who is trying 
 
 People who speak two languages slip every few seconds. If each slip were dangerous, nobody would reach the end. So only one crack is dangerous at a time, and the others are just counted (`server/referee.py`).
 
-## The button version
+## Put it online
 
-The stories also work without a microphone, a server or a key. This builds them into a folder that any web host can serve:
+The page needs no server and no key when you play it with taps. This builds it into a folder that any web host can serve:
 
 ```bash
 python3 -m server.site site
 ```
 
 `.github/workflows/page.yml` does the same on every push and publishes the result with GitHub Pages.
+
+To play that page by voice, something has to hold the key and listen. `server/online.py` does only that, on Google Cloud Run in Mumbai. In Google's Cloud Shell:
+
+```bash
+git clone --depth 1 https://github.com/karandomguy/lauh-path-gamini
+bash lauh-path-gamini/deploy.sh
+```
+
+It asks for your Sarvam key, keeps it in Secret Manager, and prints the address for `VOICE_SERVER` in the workflow. If you publish the page somewhere else, put its address in `PAGE` first.
+
+- It sleeps while nobody plays. The page wakes it as soon as it opens.
+- It only answers to our page. It counts the sound it hears, and stops at 120 minutes a day for everyone together and 30 for one address. After that, the page is played with taps.
+- It keeps no recordings and no notes.
 
 ## Better stories, better words
 

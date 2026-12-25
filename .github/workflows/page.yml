@@ -1,4 +1,4 @@
-# Publishes the button version of the game, which needs no server and no key.
+# Publishes the page. The stories are played with taps, and by voice if VOICE_SERVER has the address of our server.
 name: Public page
 on:
   push:
@@ -20,6 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m server.site site
+        env:
+          VOICE_SERVER: ""
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

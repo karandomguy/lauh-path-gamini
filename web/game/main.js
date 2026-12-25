@@ -24,7 +24,7 @@ const measure = (text) => ((ruler.font = WORD), ruler.measureText(text).width);
 const world = new World($("picture")), pictures = [...document.querySelectorAll("#title canvas")];
 const LEVELS = ALL.filter(({ tale }) => tales[tale]);
 const LAST = LEVELS.length; // the level where you tell the story, if this language has it
-const TAPS = document.body.classList.contains("taps"); // our public page has no server to listen, so there you only tap
+const onlyTaps = () => document.body.classList.contains("taps"); // no server is listening, so there is nobody to talk to
 
 let scene = "title"; // title, card, tell, ask, fall, arrive, ready, yours, ticket
 let track, stations, game = null, sound, cheerUntil = 0, loud = 0, idle = 0;
@@ -580,7 +580,7 @@ function frame(now) {
   world.draw(track, t, stations);
   chat(world.c, world, track);
   if (scene === "title") {
-    drawPictures(pictures, t, TAPS, solvedAt === null ? null : t - solvedAt);
+    drawPictures(pictures, t, solvedAt === null ? null : t - solvedAt);
     gaze();
   }
   if (game) {
@@ -601,7 +601,7 @@ function drawLevels() {
   const reached = memory.get("reached", 0), names = [...LEVELS.map(({ tale }) => tales[tale].english), "You tell the story"];
   $("levels").replaceChildren(
     make("span", "", "Levels"),
-    ...Array.from({ length: TAPS || !ours ? LAST : LAST + 1 }, (_, i) => Object.assign(make("button", i < reached ? "done" : "", String(i + 1)), { onclick: () => start(!TAPS, i), title: names[i] })),
+    ...Array.from({ length: onlyTaps() || !ours ? LAST : LAST + 1 }, (_, i) => Object.assign(make("button", i < reached ? "done" : "", String(i + 1)), { onclick: () => start(!onlyTaps(), i), title: names[i] })),
   );
 }
 
@@ -671,3 +671,11 @@ addEventListener("pointerdown", async ({ clientX, clientY, target }) => {
 await Promise.all(["700 25px 'Baloo 2'", "400 40px 'Yatra One'"].map((font) => document.fonts.load(font, `${text.name}a`)));
 home();
 requestAnimationFrame(frame);
+
+// On our public page the server is somewhere else, and it sleeps while nobody plays. Asking now wakes it up,
+// so it is ready by the time you talk. If it cannot listen today, the page is about tapping.
+const far = document.body.dataset.voice;
+if (far && !(await fetch(`${far}/hello`).then((reply) => reply.json(), () => null))?.open) {
+  document.body.classList.add("taps");
+  drawLevels();
+}

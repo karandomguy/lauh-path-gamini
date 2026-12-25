@@ -1,0 +1,9 @@
+# Google only gets what the Dockerfile needs. Never the key.
+*
+!Dockerfile
+!requirements.txt
+!server/
+!server/**
+!data/
+!data/**
+__pycache__/
