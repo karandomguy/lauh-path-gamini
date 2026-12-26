@@ -11,6 +11,7 @@ import asyncio
 import io
 import json
 import os
+import re
 import wave
 from array import array
 from base64 import b64decode, b64encode
@@ -113,6 +114,8 @@ async def say(body: dict) -> list[str]:
 @app.post("/v2/systemone")
 async def prism(body: dict) -> dict:
     assert body["model"] == "sarvam-prism"
+    if "story" in body["state"]:  # a new story: every one is good, and every word means what it should
+        return {"model": "sarvam-prism", "answers": {name: {"type": "noul", "noul": 0.95} for name in body["questions"]}, "usage": {"input_tokens": 400, "output_tokens": 0}}
     pairs = json.loads((Path(__file__).parent.parent / "data" / "meanings-hi-IN.json").read_text("utf-8"))["same"]
     await asyncio.sleep(0.04)
 
@@ -128,12 +131,31 @@ async def prism(body: dict) -> dict:
 
 @app.post("/v2/chat/completions")
 async def chat(body: dict) -> dict:
-    assert body["model"] == "sarvam-105b" and body["response_format"] == {"type": "json_object"}
+    assert body["response_format"] == {"type": "json_object"}
+    if body["model"] == "gemma4":
+        return write_story(body["messages"][-1]["content"])
+    assert body["model"] == "sarvam-105b"
     assert body["reasoning_effort"] is None, 'the real one refuses "none"'
     await asyncio.sleep(0.3)
     answer = {"means": {"रसोई": "kitchen", "पेड़": "tree"}.get(body["messages"][-1]["content"])}
     message = {"role": "assistant", "content": json.dumps(answer)}
     return {"id": "fake", "object": "chat.completion", "created": 0, "model": "sarvam-105b", "choices": [{"index": 0, "finish_reason": "stop", "message": message}]}
+
+
+def write_story(prompt: str) -> dict:
+    """The words we asked for, one in each line."""
+    asked = re.findall(r"([^\s:,][^:,(]*?) \(([a-z ]+)\)", next(line for line in prompt.splitlines() if line.startswith("These words must be in it")))
+    lines = ["एक बिल्ली थी।", *(f"फिर उसे {own} की याद आई।" for own, _ in asked), "वह रोज़ सोती थी।", "अंत में सब हँसे!"]
+    story = {"plot": "A cat.", "title": "एक बिल्ली", "english": "A Cat", "lines": lines}
+    message = {"role": "assistant", "content": json.dumps(story, ensure_ascii=False)}
+    return {"id": "fake", "object": "chat.completion", "created": 0, "model": "gemma4", "choices": [{"index": 0, "finish_reason": "stop", "message": message}]}
+
+
+@app.post("/translate")
+async def translate(body: dict) -> dict:
+    assert body["model"] == "sarvam-translate:v1" and body["target_language_code"] == "en-IN"
+    english = "\n".join(re.sub(r"[^\d. a-z]+", "", line) for line in body["input"].splitlines())
+    return {"request_id": "fake", "translated_text": english, "source_language_code": body["source_language_code"]}
 
 
 @app.post("/text-to-speech")

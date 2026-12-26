@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from server import game, online
+from server import game, online, story
 from server.saaras import BYTES_PER_SECOND
 
 FROM_US = {"origin": "https://karandomguy.github.io"}
@@ -24,7 +24,7 @@ def visitor(monkeypatch):
             await browser.send_json({"type": "done", "pieces": pieces})
 
     monkeypatch.setattr(game, "converse", converse)
-    monkeypatch.setattr(online, "shares", online.Shares(minutes=1, each=0.5, lines=3, lines_each=2))
+    monkeypatch.setattr(online, "shares", online.Shares(minutes=1, each=0.5, lines=3, lines_each=2, stories=3, stories_each=2))
     return TestClient(online.app)
 
 
@@ -75,6 +75,24 @@ def test_a_day_ends_and_another_begins(visitor, monkeypatch):
     now = online.time.time()
     monkeypatch.setattr(online.time, "time", lambda: now + online.DAY)
     assert visitor.get("/hello").json() == {"open": True} and play(visitor, 1)["type"] == "ready"
+
+
+def test_each_address_gets_a_few_new_stories_a_day(visitor, monkeypatch):
+    async def tell(language, missed, new):
+        return {"title": missed[0]}
+
+    monkeypatch.setattr(story, "tell", tell)
+
+    def ask(address="1.1.1.1", origin=FROM_US["origin"]):
+        return visitor.post("/story?missed=king,song", headers={"origin": origin, "x-forwarded-for": address})
+
+    assert ask(origin="https://example.com").status_code == 403
+    first = ask()
+    assert first.json() == {"title": "king"} and first.headers["access-control-allow-origin"] == FROM_US["origin"]
+    assert [ask().status_code, ask().status_code, ask("2.2.2.2").status_code, ask("3.3.3.3").status_code] == [200, 429, 200, 429]
+    now = online.time.time()
+    monkeypatch.setattr(online.time, "time", lambda: now + online.DAY)
+    assert ask().status_code == 200 and visitor.get("/story?missed=king,song").status_code == 405
 
 
 def test_only_so_many_talk_at_once(visitor):

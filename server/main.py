@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import game, lab, voice
+from . import game, lab, story, voice
 from .sarvam import SarvamError
 from .tale import languages, pack
 
@@ -18,6 +18,7 @@ ROOT = Path(__file__).parent.parent
 load_dotenv(ROOT / ".env")
 app = FastAPI(title="Lauh Path Gamini")
 app.include_router(game.router)
+app.include_router(story.router)
 app.include_router(lab.router)
 
 

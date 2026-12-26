@@ -14,7 +14,9 @@ from .line import LEFT, carry
 from .quiz import Quiz
 from .saaras import SETTINGS, Heard, Listener, listen
 from .sarvam import SarvamError, sarvam
+from .story import retell
 from .tale import languages, tales
+from .tale import words as every_word
 
 LONGEST = 110  # seconds we listen to one level. The browser only sends sound while a word is waiting
 
@@ -22,10 +24,16 @@ router = APIRouter()
 
 
 @router.websocket("/ws/tale")
-async def tale(browser: WebSocket, id: str, language: str = "hi-IN") -> None:
-    """One of Dadi's stories. We listen for the player's own words, and only while one is wanted."""
-    story = tales(language).get(id) if language in languages() else None
-    if not story:
+async def tale(browser: WebSocket, id: str, language: str = "hi-IN", words: str = "") -> None:
+    """One of Dadi's stories. We listen for the player's own words, and only while one is wanted.
+
+    We keep no new stories. The browser has its own, so it tells us which words to expect, and then the lines."""
+    known = every_word(language) if language in languages() else {}
+    if id == "new":
+        story = retell(language, [f"{{{known[w][0]}|{w}}}" for w in words.split(",")[:8] if w in known]) if known else None
+    else:
+        story = tales(language).get(id) if known else None
+    if not story or not story.accepts:
         return await browser.close(4404)
     client = sarvam_or_none()
     quiz = Quiz(story, client, language)
@@ -33,6 +41,8 @@ async def tale(browser: WebSocket, id: str, language: str = "hi-IN") -> None:
 
     async def note(message: dict, ear: Listener) -> None:
         match message.get("type"):
+            case "story" if id == "new":
+                quiz.tale = retell(language, [str(line)[:200] for line in message.get("lines", [])[:8]])
             case "ask":
                 quiz.ask(int(message["id"]), str(message["english"]))
                 diary.write("ask", english=message["english"])

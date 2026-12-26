@@ -17,7 +17,7 @@ async function load(code) {
 }
 const pack = await load(asked ? `${asked}-IN` : (kept() ?? HINDI)).catch(() => load(HINDI));
 
-export const { code, languages, text } = pack;
+export const { code, languages, text, more } = pack; // more: words that only new stories have
 export const tales = Object.fromEntries(pack.tales.map((tale) => [tale.id, tale]));
 export const ENGLISH = text.english; // "Hindi", for the small print
 export const ours = code === HINDI; // Hindi has five stories, the others three

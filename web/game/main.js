@@ -2,15 +2,15 @@
 // English words.
 import { openMic } from "../mic.js";
 import { micTrouble, openLine } from "../talk.js";
-import { EXTRA, LEVELS as ALL, choices, pick, points, purest } from "./levels.js";
+import { EXTRA, LEVELS as ALL, choices, fresh, pick, points, purest, wishes } from "./levels.js";
 import { boast, chat, danger, farewell, hud } from "./overlay.js";
 import { clamp, mix } from "./pen.js";
 import { drawPictures } from "./pictures.js";
 import { Sound } from "./sound.js";
 import { spelled } from "./sounds.js";
-import { ENGLISH, code, languages, ours, say as words, tales, text } from "./text.js";
+import { ENGLISH, code, languages, more, ours, say as words, tales, text } from "./text.js";
 import { evenly, guess, timing } from "./timing.js";
-import { $, Question, announce, banner, ear, hideCard, make, offer, printTicket, showCard, trouble, withSound } from "./stage.js";
+import { $, Question, announce, banner, ear, hideCard, make, offer, printTicket, showCard, storyButton, storyOnTicket, trouble, whatIsIn, withSound } from "./stage.js";
 import { COACH, ENGINE, FAMILY, PLATFORM, Track } from "./track.js";
 import { WORD, World } from "./world.js";
 
@@ -21,6 +21,7 @@ const ruler = document.createElement("canvas").getContext("2d");
 const measure = (text) => ((ruler.font = WORD), ruler.measureText(text).width);
 const world = new World($("picture")), pictures = [...document.querySelectorAll("#title canvas")];
 const LEVELS = ALL.filter(({ tale }) => tales[tale]);
+const far = document.body.dataset.voice; // our server, if it is not where the page is
 const onlyTaps = () => document.body.classList.contains("taps"); // no server is listening, so there is nobody to talk to
 
 let scene = "title"; // title, card, tell, ask, fall, arrive, ticket
@@ -44,7 +45,8 @@ const memory = {
   },
 };
 const met = new Set(memory.get("met", []));
-const all = LEVELS.flatMap(({ tale }) => Object.keys(tales[tale].accepts));
+let missed = memory.get("missed", []); // the last one first
+const every = Object.assign({}, ...LEVELS.map(({ tale }) => tales[tale].accepts), more.accepts), all = Object.keys(every);
 
 // ---------- the story waits for moments, and frame() brings them ----------
 
@@ -89,7 +91,8 @@ function home(problem = "") {
 
 // ---------- one game ----------
 
-async function start(byVoice, from = 0) {
+// The route is the five levels, or one new story.
+async function start(byVoice, from = 0, route = LEVELS) {
   await wakeSound();
   trouble("");
   let mic = null;
@@ -114,14 +117,14 @@ async function start(byVoice, from = 0) {
   document.body.classList.toggle("tapping", !byVoice);
   $("ear").classList.toggle("deaf", !byVoice);
   reset(from);
-  const mine = (game = { byVoice, mic, line: null, taps: !byVoice, level: from, from, told: 0, letters: [], score: 0, words: [], asked: 0, openAt: 0, said: null, over: false, praise: [], meaning: [], calls: 0 });
+  const mine = (game = { byVoice, mic, line: null, taps: !byVoice, route, level: from, told: 0, letters: [], score: 0, words: [], asked: 0, openAt: 0, said: null, over: false, praise: [], meaning: [], calls: 0 });
   for (let i = 1; i <= 5; i++) sound.load(`praise-${i}`).then((voice) => voice && mine.praise.push(voice));
   sound.load("pure").then((voice) => (mine.pure = voice));
   try {
-    for (; game.level < LEVELS.length && !game.over; game.level++) {
-      await tale(mine, LEVELS[game.level]);
+    for (; game.level < route.length && !game.over; game.level++) {
+      await tale(mine, route[game.level]);
       if (game.over) break;
-      memory.set("reached", Math.max(memory.get("reached", 0), game.level + 1));
+      if (route === LEVELS) memory.set("reached", Math.max(memory.get("reached", 0), game.level + 1));
     }
     finish();
   } catch (error) {
@@ -132,10 +135,10 @@ async function start(byVoice, from = 0) {
 // The microphone is only open while a word is waiting.
 const listening = () => !halted && ["tell", "ask"].includes(scene) && track.cracks.length > 0 && track.now > game.openAt;
 
-function connect(path, onMessage) {
+function connect(path, onMessage, first) {
   const mine = game, call = ++mine.calls;
-  mine.redial = () => connect(path, onMessage);
-  return openLine({
+  mine.redial = () => connect(path, onMessage, first);
+  const opening = openLine({
     path,
     onMessage: (news) => game === mine && onMessage(news),
     onEnd({ error }) {
@@ -144,6 +147,7 @@ function connect(path, onMessage) {
       else home(error);
     },
   });
+  return opening.then((line) => (first && line?.tell(first), line));
 }
 
 const hangUp = (mine) => (mine.calls++, mine.line?.stop(), (mine.line = null));
@@ -161,17 +165,21 @@ function carryOn(mine) {
 }
 
 async function tale(mine, level) {
-  const story = tales[level.tale], lines = pick(story, level, met), voices = lines.map(({ voice }) => sound.load(voice));
+  const { story = tales[level.tale] } = level, isNew = Boolean(level.story);
+  sound.own = story.voices ?? {};
+  const lines = pick(story, level, met), voices = lines.map(({ voice }) => sound.load(voice));
   Object.assign(game, { story, letters: level.letters, day: level.day, told: 0, lostHere: 0 });
   scene = "card";
   ear.turn(null);
   showCard({
-    number: game.level + 1, title: story.title, english: story.english, rule: level.rule,
+    name: isNew ? `A new story from ${text.called.dadi}` : `Level ${game.level + 1}`, title: story.title, english: story.english,
+    rules: isNew ? whatIsIn(story) : level.rule ? [["New", level.rule]] : [],
     task: `${text.called.dadi} will slip in ${level.words} English words. You get ${level.seconds} seconds for each.`,
   });
   sound.load(`title-${story.id}`).then((voice) => scene === "card" && say(voice));
-  const opening = game.byVoice ? connect(`/ws/tale?id=${story.id}&language=${code}`, hear) : null;
-  await wait(level.rule ? 5 : 3.6);
+  const path = `/ws/tale?${new URLSearchParams({ id: story.id, language: code, words: isNew ? Object.keys(story.accepts) : "" })}`;
+  const opening = game.byVoice ? connect(path, hear, isNew && { type: "story", lines: story.says }) : null; // the server has not kept a new story
+  await wait(level.rule || isNew ? 5 : 3.6);
   await Promise.race([voices[0], wait(5)]);
   game.line = await opening;
   stay(mine);
@@ -186,7 +194,7 @@ async function tale(mine, level) {
     game.told = (i + 1) / lines.length;
   }
   hangUp(mine);
-  await pullIn(mine, text.stations[level.tale]);
+  await pullIn(mine, text.stations[isNew ? "story" : level.tale]);
 }
 
 // Dadi speaks a line, and each word flies to the track as she says it.
@@ -309,7 +317,9 @@ function right({ id, own }) {
   const gained = points(open.guide ? 0 : track.left(open), pure), plank = track.mend({ id, own });
   game.score += gained;
   game.words.push({ english: open.english, own, pure: pure ? own : best, saved: true });
-  meet(open.english);
+  met.add(open.english);
+  memory.set("met", [...met]);
+  remember(open.english, true);
   // Pure Hindi scores double. If your word was an everyday one, you see the pure one for next time.
   open.question.close(pure ? "right pure" : "right", own, pure ? `Pure ${ENGLISH}! Double points` : best && `Even purer: ${best} (${spelled(best, code)})`);
   world.sparkle(plank, plank.state === "gold" ? ["#ffd048", "#fff3c0", "#ff9d2e"] : ["#e3eaee", "#ffffff", "#9fb4c2"]);
@@ -334,10 +344,7 @@ function praise(pure) {
 }
 
 const bestFor = (english) => purest(game.story, english) ?? "";
-function meet(english) {
-  met.add(english);
-  memory.set("met", [...met]);
-}
+const remember = (english, knew) => memory.set("missed", (missed = [...(knew ? [] : [english]), ...missed.filter((w) => w !== english)]));
 
 // ---------- losing someone ----------
 
@@ -373,6 +380,7 @@ function settle(missed) {
   offer([]);
   game.line?.tell({ type: "lost", id: missed.id });
   game.words.push({ english: missed.english, own: missed.own[0], pure: bestFor(missed.english), saved: false });
+  remember(missed.english, false);
   missed.question.close("missed");
 }
 
@@ -416,8 +424,9 @@ async function pullIn(mine, [name, english]) {
 // ---------- the ticket ----------
 
 function finish() {
-  const won = !game.over, { score, level, words: answered } = game, best = Math.max(score, memory.get("best", 0));
-  memory.set("best", best);
+  const mine = game, won = !mine.over, { score, level, words: answered, byVoice, route } = mine, { story } = route[0];
+  const best = story ? 0 : Math.max(score, memory.get("best", 0));
+  if (!story) memory.set("best", best);
   game.mic?.close();
   hangUp(game);
   track.cracks = [];
@@ -425,17 +434,63 @@ function finish() {
   $("questions").replaceChildren();
   banner(), announce(), offer([]), ear.turn(null);
   won ? sound.home() : sound.bell(3);
-  const { byVoice } = game, again = [["Play again", () => start(byVoice)]];
+  const again = [["Play again", () => start(byVoice, 0, route)]];
   if (!won && level) again.push([`From level ${level + 1}`, () => start(byVoice, level), true]);
   else again.push(["Home", () => home(), true]);
-  printTicket({ won, level: level + 1, score, best, coaches: track.coaches, words: answered, known: all.filter((w) => met.has(w)).length, all: all.length }, again);
+  const name = story ? "A new story" : `Level ${level + 1}`, cheer = story && progress(story, answered.filter(({ saved }) => saved).map(({ english }) => english));
+  printTicket({ won, name, score, best, words: answered, known: all.filter((w) => met.has(w)).length, all: all.length, cheer }, again);
+  if (story) keep(null);
+  offerStory(mine);
   // Dadi never gives up on you.
-  const mine = game;
   if (!won) wait(1.8).then(() => game === mine && speaks("dadi", "Come, one more try!", 4));
 }
 
 function speaks(who, words, long = 2) {
   world.chat = { who, words, long, x: track.front - ENGINE - COACH * (track.coaches.indexOf(who) + 0.5), since: track.now };
+}
+
+// The words you missed before and know now, and the new ones
+function progress({ again, fresh }, saved) {
+  const back = again.filter((w) => saved.includes(w)).length, more = fresh.filter((w) => saved.includes(w)).length;
+  const which = back < again.length ? `${back} of the ${again.length} words` : { 1: "the word", 2: "both words" }[back] ?? `all ${back} words`;
+  const news = more > 1 ? `${more} new ones` : "a new one";
+  if (back) return `You got ${which} you missed before${more ? `, and ${news}` : ""}!`;
+  return more ? `You got ${more > 1 ? `${more} new words` : "a new word"}!` : "";
+}
+
+// ---------- a new story ----------
+
+// Dadi makes it while you read your ticket. It waits in this browser until you play it, even if you come back tomorrow.
+let next = memory.get("next", null), writing = null;
+if (!next?.fresh) next = null;
+function keep(story) {
+  next = story;
+  memory.set("next", story);
+}
+
+// A new one is needed if none is waiting, or if you have learned every word that the waiting one was made for.
+const needed = () => (!next || (missed.length > 0 && !next.again.some((w) => missed.includes(w)))) && !onlyTaps() && Object.keys(more.accepts).length > 0;
+
+async function think() {
+  if (!needed()) return next;
+  writing ??= fetch(`${far ?? ""}/story?${new URLSearchParams({ language: code, ...wishes(missed, met, every) })}`, { method: "POST", signal: AbortSignal.timeout(30000) })
+    .then((reply) => (reply.ok ? reply.json() : null))
+    .catch(() => null) // no story today, so there is no button
+    .then((story) => {
+      writing = null;
+      if (story) keep(story);
+      if (scene === "title") drawLevels();
+      return next;
+    });
+  return writing;
+}
+
+const tellNew = (byVoice, story) => start(byVoice, 0, [fresh(story, met.size)]);
+
+async function offerStory(mine) {
+  if (needed()) storyOnTicket("soon");
+  const story = await think();
+  if (game === mine && scene === "ticket") storyOnTicket(story, () => tellNew(mine.byVoice, story));
 }
 
 // ---------- every frame ----------
@@ -520,7 +575,7 @@ function frame(now) {
   }
   if (game) {
     danger(world.c, world, track, t);
-    hud(world.c, world, track, { score: game.score, route: { at: game.level + (scene === "arrive" || scene === "ticket" ? (game.over ? game.told : 1) : game.told), stops: LEVELS.length } }, t);
+    hud(world.c, world, track, { score: game.score, route: { at: game.level + (scene === "arrive" || scene === "ticket" ? (game.over ? game.told : 1) : game.told), stops: game.route.length } }, t);
     if (game.said) boast(world.c, world, track, game.said);
     farewell(world.c, world);
     ear.level(clamp(loud * 7));
@@ -538,6 +593,9 @@ function drawLevels() {
     make("span", "", "Levels"),
     ...LEVELS.map(({ tale }, i) => Object.assign(make("button", i < reached ? "done" : "", String(i + 1)), { onclick: () => start(!onlyTaps(), i), title: tales[tale].english })),
   );
+  const known = all.filter((w) => met.has(w)).length, back = Object.keys(more.accepts).length ? "come back in new stories, along with new ones" : "come back when you play again";
+  $("grows").replaceChildren(...(known ? [make("b", "", `You know ${known} of ${all.length} words.`), ` The ones you miss ${back}.`] : [make("b", "", "It grows with you."), ` Words you miss ${back}.`]));
+  $("waiting").replaceChildren(next ? storyButton(next, () => tellNew(!onlyTaps(), next)) : "");
 }
 
 // The words on the title board, and the languages to choose from
@@ -549,8 +607,8 @@ $("tap").onclick = () => start(false);
 $("pause").onclick = () => halt(true);
 $("resume").onclick = () => halt(false);
 $("restart").onclick = () => {
-  const { byVoice, level } = game;
-  halt(false), home(), start(byVoice, level);
+  const { byVoice, level, route } = game;
+  halt(false), home(), start(byVoice, level, route);
 };
 $("leave").onclick = () => (halt(false), home());
 addEventListener("keydown", ({ key }) => ["p", "Escape"].includes(key) && halt(!halted));
@@ -609,7 +667,6 @@ requestAnimationFrame(frame);
 
 // On our public page the server is somewhere else, and it sleeps while nobody plays. Asking now wakes it up,
 // so it is ready by the time you talk. If it cannot listen today, the page is about tapping.
-const far = document.body.dataset.voice;
 if (far && !(await fetch(`${far}/hello`).then((reply) => reply.json(), () => null))?.open) {
   document.body.classList.add("taps");
   drawLevels();

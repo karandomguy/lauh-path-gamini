@@ -5,6 +5,7 @@ const SOON = 0.012; // a sound asked for right now would lose its first instant
 
 export class Sound {
   voices = "voice"; // the folder with the spoken lines
+  own = {}; // lines of a new story, which came with it
 
   constructor(context = new AudioContext()) {
     this.context = context;
@@ -100,7 +101,7 @@ export class Sound {
   // A spoken line, or nothing if it cannot be fetched. The game goes on without it.
   async load(name) {
     try {
-      const reply = await fetch(`${this.voices}/${name}.mp3`);
+      const reply = await fetch(this.own[name] ? `data:audio/mpeg;base64,${this.own[name]}` : `${this.voices}/${name}.mp3`);
       return reply.ok ? await this.context.decodeAudioData(await reply.arrayBuffer()) : null;
     } catch {
       return null;

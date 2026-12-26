@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { sounds, spelled, syllables } from "../web/game/sounds.js";
-import { LEVELS, choices, pick, points, purest } from "../web/game/levels.js";
+import { LEVELS, choices, fresh, pick, points, purest, wishes } from "../web/game/levels.js";
 import { evenly, timing } from "../web/game/timing.js";
 import { FAMILY, Track } from "../web/game/track.js";
 
@@ -155,4 +155,22 @@ test("no answer in any language is left without its sound", () => {
       for (const part of word.split(/[\s-]+/)) assert.equal(sounds(part, code).length, syllables(part, code).length, part);
     }
   }
+});
+
+test("a new story is made from words you missed and words you have not met", () => {
+  const every = { idea: ["उपाय"], king: ["बादशाह"], song: ["गाना"], river: ["नदी"], rain: ["बारिश"] };
+  assert.deepEqual(wishes(["idea", "gone", "king"], new Set(["river", "idea"]), every, () => 0.5), { missed: ["idea", "king"], new: ["song", "rain"] });
+  assert.equal(wishes([], new Set(Object.keys(every)), every).new.length, 5, "you know them all, so any will do");
+});
+
+test("the more words you know, the less time and help you get", () => {
+  const story = { accepts: { king: [], song: [] } }, [first, later, last] = [0, 20, 60].map((known) => fresh(story, known));
+  assert.ok(first.words === 2 && first.seconds > later.seconds && later.seconds > last.seconds && first.letters.length > later.letters.length);
+});
+
+test("every word of a new story is asked", () => {
+  const story = { id: "new", accepts: { king: ["बादशाह"], song: ["गाना"] }, pure: [], lines: [[{ text: "एक" }, { text: "बादशाह", english: "king" }], [{ text: "रात" }], [{ text: "गाना", english: "song" }]] };
+  const lines = pick(story, fresh(story, 0));
+  assert.deepEqual(lines.map(({ voice }) => voice), ["new-1-king", "new-2", "new-3-song"]);
+  assert.deepEqual(lines[0].words[1], { text: "king", english: "king", own: ["बादशाह"], pause: undefined });
 });

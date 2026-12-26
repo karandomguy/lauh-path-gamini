@@ -18,7 +18,7 @@ from sarvamai import AsyncSarvamAI
 from . import diary
 from .english import plain
 from .match import borrowed
-from .tale import screen_text, tales
+from .tale import screen_text, words
 
 ASK = (
     "Someone said an English word by mistake and then replaced it with a word from their own Indian language. "
@@ -59,10 +59,9 @@ translated: dict[tuple[str, str], str | None] = {}  # what 105B said before
 
 async def in_english(client: AsyncSarvamAI, language: str, own: str) -> tuple[str | None, bool]:
     """What this word means, or nothing if we cannot say. And whether it is only English in Indian letters."""
-    for tale in tales(language).values():  # our own words need no question
-        for english, accepts in tale.accepts.items():
-            if plain(own) in map(plain, accepts):
-                return english, False
+    for english, accepts in words(language).items():  # our own words need no question
+        if plain(own) in map(plain, accepts):
+            return english, False
     if (language, own) not in translated:
         with diary.timed("105b", own=own) as facts:
             reply = await client.chat.completions_v2(

@@ -11,6 +11,11 @@ export const LEVELS = [
     rule: "No more letters to help you!" },
 ];
 export const EXTRA = 3; // more seconds for the second word of a pair
+// A story that Dadi made for you. She says all its words in English. The more words you know, the less time and help you get.
+export const fresh = (story, known) => ({
+  story, words: Object.keys(story.accepts).length, pairs: 0, day: [0.3, 0.62],
+  ...(known < 20 ? { seconds: 8, letters: [0.4, 0.75] } : known < 45 ? { seconds: 7, letters: [0.5] } : { seconds: 6, letters: [0.65] }),
+});
 
 const shuffled = (list, random) => list.map((item) => [random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
 
@@ -36,6 +41,12 @@ export function pick(tale, level, met = new Set(), random = Math.random) {
       words: words.map(({ text, english, pause }) => (asked.includes(english) ? { text: english, english, own: tale.accepts[english], pause } : { text, pause })),
     };
   });
+}
+
+// What a new story is made from: the last words you missed, and words you have not met. If you know them all, any will do.
+export function wishes(missed, met, every, random = Math.random) {
+  const others = shuffled(Object.keys(every).filter((w) => !missed.includes(w)), random), unmet = others.filter((w) => !met.has(w));
+  return { missed: missed.filter((w) => every[w]).slice(0, 5), new: unmet.length ? unmet : others };
 }
 
 // The purest answer, if there is one: जल for water

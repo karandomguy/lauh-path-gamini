@@ -16,6 +16,19 @@ A voice game in 10 Indian languages. Dadi tells you her old stories, and every E
 
 Can't talk aloud right now? **Play without talking** has the same stories with taps.
 
+## It grows with you
+
+| Dadi makes a new story for you | From words you missed and new ones | And you see what you won back |
+| --- | --- | --- |
+| ![A card for the story Two Sisters and the Umbrella. You missed umbrella and stranger. New: garden and rain](docs/new-story.jpg) | ![Dadi says stranger in the new story, and the track breaks](docs/new-word.jpg) | ![The ticket says: you got both words you missed before, and 2 new ones. You know 14 of 84 words in Hindi](docs/progress.jpg) |
+
+A list you have finished has nothing more to teach. This game keeps going, in Hindi so far:
+
+- **What you miss comes back.** While you read your ticket, Dadi makes up a story around the words you missed. It is a new sentence each time, so you learn the word and not the line.
+- **New words join in.** Every story also reaches for words you have not met, from 84 in all. That is 40 more than the five old stories have.
+- **It gets harder as you get better.** A new story starts with 8 seconds for each word and two letters to help you. When you know 45 words, it is 6 seconds and one letter.
+- **It waits for you.** The story stays in your browser until you play it. When you come back tomorrow, it is on the first page, next to the number of words you know.
+
 ## Why it matters
 
 The resolution: *this year I will speak my own language without borrowing.*
@@ -32,7 +45,7 @@ It is also for people who are only starting. Every word shows how it sounds in E
 - **A story, not a word list.** You find the word inside a sentence, as you would at home.
 - **Any fitting word counts**, not only the one we thought of. The purest one scores double: पानी is good, जल is better.
 - **A wrong word is a lesson.** You see what it does mean, and why it did not fit.
-- **It remembers you.** The words you missed come back first, and your ticket counts the ones you know.
+- **New stories keep coming.** Dadi makes them from the words you missed and words you have not met.
 
 ## Sarvam is the game
 
@@ -40,10 +53,13 @@ It is also for people who are only starting. Every word shows how it sounds in E
 
 | Product | Job in the game | Without it | Code |
 | --- | --- | --- | --- |
-| **Bulbul v4 Flash** | Dadi, who says “एक घने forest में एक शेर सो रहा था” in one breath, and the station announcer. 888 lines in 10 languages | Nobody tells the story | `server/voice.py` |
+| **Bulbul v4 Flash** | Dadi, who says “एक घने forest में एक शेर सो रहा था” in one breath, and the station announcer. 928 lines in 10 languages, and every new story | Nobody tells the story | `server/voice.py` |
 | **Saaras v4**, realtime | Hears your answer while you are still saying it, and knows which words to expect | Nobody hears you | `server/saaras.py` |
 | **Sarvam Prism**, on Token Factory | Decides whether a word that is not on our list means the same as the English one | Good answers would be called wrong | `server/meaning.py` |
+| | Picks the best of four new stories, and drops a word that means something else in its line | Dadi would tell stories that make no sense | `server/story.py` |
 | **Sarvam 105B**, on Token Factory | Says what a wrong word means, and rescues a right word that was misheard | You would only hear “try again” | `server/meaning.py` |
+| **Gemma 4**, on Token Factory | Writes the new stories, from words you missed and words you have not met | After five stories there would be nothing more to learn | `server/story.py` |
+| **Sarvam Translate** | Puts each new story in English at the bottom of the screen | Beginners could not follow it | `server/story.py` |
 
 A train does not wait, so they have to be quick. We measured them on 25 and 26 December:
 
@@ -51,6 +67,8 @@ A train does not wait, so they have to be quick. We measured them on 25 and 26 D
 | --- | --- | --- | --- |
 | **Prism**, during real games | 62 times | 0.15 seconds | A listed word needs no question at all, and counts while you are still saying it |
 | **105B**, on a test of wrong answers | 57 times | 0.14 seconds | 43 of 43 real words in 10 languages explained correctly |
+| **Gemma 4 and Prism**, writing and choosing a new story | 20 times | 1.5 seconds | 20 of 20 gave a story, and 19 of them had new words |
+| **A whole new story**, translated and spoken too | 6 times | 2.4 to 4.8 seconds | It is there before you have read your ticket |
 
 ## The levels
 
@@ -80,7 +98,7 @@ bash run.sh
 
 It sets itself up, asks for your key once, and opens the game. The key stays in `.env`, which Git ignores.
 
-Dadi and the announcer have 888 lines in the ten languages, all recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
+Dadi and the announcer have 928 lines in the ten languages, all recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
 
 ```bash
 .venv/bin/python -m server.voice
@@ -92,11 +110,24 @@ While you play on your own computer, `recordings/diary.jsonl` notes what was sai
 
 ### Is the answer right?
 
-The Hindi list has about 250 answers for 44 words, and each other language has about 100 for 22. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count. The Indian scripts share one plan in Unicode, so the same rules know that காட்டில் is காடு (`server/match.py`).
+The Hindi list has about 400 answers for 84 words, and each other language has about 100 for 22. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count. The Indian scripts share one plan in Unicode, so the same rules know that காட்டில் is காடு (`server/match.py`).
 
 If your word is not on the list, Prism is asked. If Prism says no, 105B says what the word means. When Saaras writes छंव for छाँव, 105B can still tell that you meant “shade”, and it counts. The game never waits more than 1.5 seconds for that. If you repeat Dadi's English word, or say गार्डन, you are told that it is English (`server/quiz.py`).
 
 The microphone only sends sound while a word is waiting. If the connection breaks in the middle of a story, the game goes on with taps.
+
+### Where does a new story come from?
+
+The browser remembers the words you missed. At the end of a ride it sends the last five, and the words you have not met. Then, in `server/story.py`:
+
+1. We choose two of the missed words that must be in the story, from two different old stories if we can. The other missed words and the new ones may join if they fit.
+2. Gemma 4 writes four stories at once. We tried Sarvam 105B and DeepSeek too. 105B was the quickest, but its stories were harder to follow.
+3. Our code marks where the story first says each word. That is where Dadi will say it in English.
+4. Prism says how likely it is that a story makes sense, is good Hindi and ends with a smile. A story with new words is worth more. The best one wins, and if none is good, there is one more try.
+5. Prism also checks that each word means the same in its line as the English one. If it does not, Dadi simply says it in Hindi.
+6. Sarvam Translate writes the English lines, and Bulbul speaks the story as Dadi.
+
+Your answers are judged by our own lists and Prism, as in the other stories. The story and your missed words stay in your browser. The server gets the words, makes the story and forgets both.
 
 ### How does a word sound?
 
@@ -116,7 +147,7 @@ python3 -m server.site site
 
 `.github/workflows/page.yml` does the same on every push and publishes the result with GitHub Pages.
 
-To play that page by voice, something has to hold the key and listen. `server/online.py` does only that, on Google Cloud Run in Mumbai. In Google's Cloud Shell:
+To play that page by voice, something has to hold the key, listen and make the new stories. `server/online.py` does only that, on Google Cloud Run in Mumbai. In Google's Cloud Shell:
 
 ```bash
 git clone --depth 1 https://github.com/karandomguy/lauh-path-gamini
@@ -126,7 +157,7 @@ bash lauh-path-gamini/deploy.sh
 It asks for your Sarvam key, keeps it in Secret Manager, and prints the address for `VOICE_SERVER` in the workflow. If you publish the page somewhere else, put its address in `PAGE` first.
 
 - It sleeps while nobody plays. The page wakes it as soon as it opens.
-- It only answers to our page. It counts the sound it hears, and stops at 120 minutes a day for everyone together and 30 for one address. After that, the page is played with taps.
+- It only answers to our page. It counts the sound it hears, and stops at 120 minutes a day for everyone together and 30 for one address. After that, the page is played with taps. It also tells no more than 60 new stories a day, and 12 for one address.
 - It keeps no recordings and no notes.
 
 ## Better stories, better words
@@ -137,7 +168,7 @@ The stories are in `data/tales`, one file for each language, and everything else
 एक घने {जंगल|forest} में एक शेर सो रहा था।
 ```
 
-Under each story is a list of other answers that count. A star marks the purest words, which score double. The nine newer languages have not been checked by someone who grew up with them, so if your grandmother has a better word, please send a pull request.
+Under each story is a list of other answers that count. The words that only new stories use are in `data/more`, and a language gets new stories once it has that file and a station named `story` in `data/text`. A star marks the purest words, which score double. The nine newer languages have not been checked by someone who grew up with them, so if your grandmother has a better word, please send a pull request.
 
 ## Tests
 

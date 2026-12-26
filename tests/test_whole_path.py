@@ -32,10 +32,10 @@ SCRIPT = [
 SOUND = tone(0.5, 0) + tone(1.4) + tone(0.3, 0) + tone(1.1) + tone(0.4, 0) + tone(1.1) + tone(0.5, 0)
 
 
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+def two_free_ports() -> tuple[int, int]:
+    with socket.socket() as a, socket.socket() as b:  # both open at once, so they cannot be the same
+        a.bind(("127.0.0.1", 0)), b.bind(("127.0.0.1", 0))
+        return a.getsockname()[1], b.getsockname()[1]
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def server(tmp_path, request):
     """Our server on one port and the stand-in on another."""
     script = tmp_path / "script.json"
     script.write_text(json.dumps(SCRIPT), "utf-8")
-    fake, ours = free_port(), free_port()
+    fake, ours = two_free_ports()
     env = {**os.environ, "FAKE_SCRIPT": str(script), "SARVAM_URL": f"http://127.0.0.1:{fake}", "SARVAM_API_KEY": getattr(request, "param", "good-key"), "RECORDINGS": str(tmp_path / "kept"), "KEEP_DIARY": "yes"}
     run = lambda app, port: subprocess.Popen([sys.executable, "-m", "uvicorn", app, "--port", str(port), "--log-level", "warning"], cwd=ROOT, env=env)
     both = [run("tests.fake_sarvam:app", fake), run("server.main:app", ours)]
@@ -131,6 +131,31 @@ def test_dadi_asks_and_the_player_answers(server):
     verdicts = [(m["type"], m["own"], m.get("means")) for m in news if m["type"] in ("right", "wrong")]
     assert verdicts == [("right", "जल", None), ("wrong", "रसोई", "kitchen"), ("right", "सूझबूझ", None)]
     assert "उपाय" in expected and "बाग़" in expected, "Saaras should know which words to expect"
+
+
+def test_a_new_story_is_written_spoken_and_played(server):
+    http = server.replace("ws:", "http:").replace("/ws/talk", "")
+    with urlopen(Request(f"{http}/story?missed=king,letter&new=river", method="POST")) as reply:
+        story = json.load(reply)
+    assert set(story["accepts"]) == {"king", "letter"} and story["voices"].keys() == {"title-new", "new-1", "new-2-king", "new-3-letter", "new-4", "new-5"}
+    assert "{letter}" in story["meaning"][2]
+
+    async def play() -> list[dict]:
+        async with connect(server.replace("/ws/talk", "/ws/tale?id=new&words=king,letter")) as line:
+            news = [json.loads(await line.recv())]
+            await line.send(json.dumps({"type": "story", "lines": story["says"]}))
+            await line.send(json.dumps({"type": "ask", "id": 0, "english": "letter"}))
+            with urlopen(Request(os.environ["FAKE_AT"] + "/say", json.dumps({"text": "पत्र"}).encode(), {"Content-Type": "application/json"})) as reply:
+                news.append(json.load(reply))
+            for piece in (tone(0.7), tone(0.6, 0)) * 2:
+                for i in range(0, len(piece), 3200):
+                    await line.send(piece[i : i + 3200])
+                    await asyncio.sleep(0.02)
+            await line.send("stop")
+            return news + [json.loads(message) async for message in line]
+
+    news = asyncio.run(play())
+    assert "चिट्ठी" in news[1] and "पत्र" in [m.get("own") for m in news[2:] if m["type"] == "right"]
 
 
 def test_the_player_can_answer_in_another_language(server):

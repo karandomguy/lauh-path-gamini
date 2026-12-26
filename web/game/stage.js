@@ -96,13 +96,13 @@ export function banner(own = "", english = "") {
   $("banner").replaceChildren(...both(own, english));
 }
 
-export function showCard({ number, title, english, task, rule }) {
+export function showCard({ name, title, english, task, rules }) {
   $("card").replaceChildren(
-    make("p", "number", `Level ${number}`),
+    make("p", "number", name),
     make("h2", "", english),
     make("p", "local", title),
     make("p", "task", task),
-    rule ? make("p", "rule", make("b", "", "New"), make("span", "", rule)) : "",
+    rules.length ? make("div", "rule", ...rules.map(([tag, rule]) => make("p", "", make("b", "", tag), make("span", "", rule)))) : "",
   );
   $("card").hidden = false;
 }
@@ -131,19 +131,31 @@ export function trouble(text) {
 
 // ---------- the ticket ----------
 
-export function printTicket({ won, level, score, best, coaches, words, known, all }, again) {
+export function printTicket({ won, name, score, best, words, known, all, cheer }, again) {
   const mark = { true: "✓", false: "✗" };
   const missed = words.filter((w) => !w.saved), worthReading = [...missed, ...words.filter((w) => w.saved).reverse()].slice(0, 6);
   $("ticket").replaceChildren(
-    make("header", "", make("b", "", "Lauh Path Gamini"), make("span", "", won ? "Journey done!" : `Level ${level}`)),
+    make("header", "", make("b", "", "Lauh Path Gamini"), make("span", "", won ? "Journey done!" : name)),
     make("p", "count", make("b", "", String(score)), !best ? "points" : score >= best ? "points, your best so far!" : `points. Your best is ${best}.`),
-    make("p", "place", won ? "You brought the train home." : `Everyone fell off. Only ${text.called.dadi} is left.`),
+    make("p", cheer ? "place cheer" : "place", cheer || (won ? "You brought the train home." : `Everyone fell off. Only ${text.called.dadi} is left.`)),
     make("p", "known", make("b", "", `You know ${known} of ${all} words in ${ENGLISH}`), make("i", "", Object.assign(make("i"), { style: `width: ${(known / all) * 100}%` })), missed.length ? "The ones you missed will come back next time." : ""),
     make("table", "",
       make("tr", "", ...[`${text.called.dadi} said`, ENGLISH, `Pure ${ENGLISH}`, ""].map((name) => make("th", "", name))),
       ...worthReading.map(({ english, own, pure, saved }) => make("tr", saved ? "" : "missed", make("td", "", english), make("td", "", ...(own === pure ? [] : withSound(own))), make("td", own === pure && saved ? "won" : "", ...withSound(pure)), make("td", "", mark[saved]))),
     ),
-    make("div", "buttons", ...again.map(([label, go, plain]) => Object.assign(make("button", plain ? "plain" : "", label), { onclick: go }))),
+    make("div", "buttons", make("div", "story"), ...again.map(([label, go, plain]) => Object.assign(make("button", plain ? "plain" : "", label), { onclick: go }))),
   );
   $("ticket").hidden = false;
 }
+
+// A new story on the ticket: first Dadi thinks, then there is a button. No story, no button.
+export function storyOnTicket(story, go) {
+  const place = $("ticket").querySelector(".story"), ready = story && story !== "soon";
+  place.replaceChildren(ready ? storyButton(story, go) : story ? make("p", "", `${text.called.dadi} is thinking of a new story for you…`) : "");
+  if (ready) $("ticket").querySelectorAll(".buttons > button").forEach((button) => (button.className = "plain"));
+}
+export function storyButton(story, go) {
+  const what = whatIsIn(story).map(([tag, words]) => make("small", "", `${tag}: ${words}`));
+  return Object.assign(make("button", "", `${text.called.dadi} has a new story for you`, ...what), { onclick: go });
+}
+export const whatIsIn = ({ again, fresh }) => [["You missed", again.join(", ")], ["New", fresh.join(", ")]].filter(([, words]) => words);

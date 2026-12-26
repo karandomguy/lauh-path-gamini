@@ -20,7 +20,7 @@ from sarvamai.core.api_error import ApiError
 
 from . import diary
 from .sarvam import SarvamError, sarvam
-from .tale import languages, screen_text, tales
+from .tale import languages, screen_text, tales, words
 
 READY = Path(__file__).parent.parent / "web" / "voice"  # recorded lines that ship with the game
 CAST = {
@@ -45,8 +45,8 @@ def script(language: str) -> dict[str, tuple[str, str]]:
             for count in range(len(swaps) + 1):
                 for chosen in combinations(swaps, count):
                     lines["-".join([tale.id, str(i + 1), *chosen]).replace(" ", "_")] = ("dadi", tale.spoken(i, set(chosen)))
-        for english, own in tale.accepts.items():
-            lines[f"means-{english}".replace(" ", "_")] = ("announcer", f"{english} {text['means']} {own[0]}।")
+    for english, own in words(language).items():
+        lines[f"means-{english}".replace(" ", "_")] = ("announcer", f"{english} {text['means']} {own[0]}।")
     return lines
 
 
@@ -66,18 +66,21 @@ async def speak(language: str, name: str) -> bytes:
     return await asyncio.shield(speaking[line])
 
 
-async def record(language: str, name: str) -> bytes:
-    who, text = script(language)[name]
+async def say(language: str, who: str, text: str) -> bytes:
     try:
         async with busy:
-            with diary.timed("bulbul", language=language, line=name):
+            with diary.timed("bulbul", language=language, text=text):
                 reply = await sarvam().text_to_speech.convert(
                     text=text, language_code=CODES.get(language, language), model="bulbul:v4-flash", output_audio_codec="mp3", **CAST[who]
                 )
     except (ApiError, httpx.HTTPError) as error:
         # The game shows the words anyway, so a missing voice is no reason to stop.
-        raise SarvamError(f"No voice for {language} {name}: {getattr(error, 'body', None) or error!r}") from error
-    sound = b64decode(reply.audios[0])
+        raise SarvamError(f"No voice for {language} {text}: {getattr(error, 'body', None) or error!r}") from error
+    return b64decode(reply.audios[0])
+
+
+async def record(language: str, name: str) -> bytes:
+    sound = await say(language, *script(language)[name])
     folder = diary.RECORDINGS / "voice" / language
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{name}.mp3").write_bytes(sound)
