@@ -164,6 +164,7 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
 .halted :is(#questions, #choices, #ear, #banner, #card, #announcer) { visibility: hidden; }
 
 /* With a mouse you hold a small hammer over the picture. On anything you can press it is the usual hand. */
+@media (min-width: 1000px) { #questions { left: 8vw; } } /* leaves room for what Dadi is saying */
 @media (hover: hover) and (pointer: fine) {
   #picture { cursor: url("hammer.svg") 6 6, default; }
   #picture:active { cursor: url("hammer-hit.svg") 6 10, default; }

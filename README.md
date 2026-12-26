@@ -4,7 +4,7 @@
 
 A voice game in 10 Indian languages. Dadi tells you her old stories, and every English word she slips in breaks the railway track. Say that word in your own language, out loud, before the train gets there.
 
-### [▶ Play it now](https://karandomguy.github.io/lauh-path-gamini/) &nbsp;·&nbsp; [Watch it played by voice](https://x.com/karandomguy/status/2136424332037623935)
+### [▶ Play it now](https://karandomguy.github.io/lauh-path-gamini/) &nbsp;·&nbsp; [Watch it played by voice](https://karandomguy.github.io/lauh-path-gamini/ride.mp4)
 
 ![Dadi says “forest” and the track breaks. पेड़ is wrong, and the game says that it means “tree”. जंगल is right, and the train rolls on](docs/play.webp)
 

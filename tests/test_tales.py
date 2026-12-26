@@ -110,6 +110,10 @@ def test_a_wrong_word_is_called_out_but_mumbling_is_not():
     assert answers("crow", {0: "idea"}, ("पानी", True), ("हाँ तो", True), ("तरकीब", True)) == [("wrong", "पानी", "water"), ("right", "तरकीब")]
 
 
+def test_hesitating_is_not_an_answer():
+    assert answers("dadi", {0: "smile"}, ("हम्म।", True), ("अरे!", True), ("क्या कहते हैं उसे?", True), ("मुस्कान", True)) == [("right", "मुस्कान")]
+
+
 def test_a_wrong_word_is_explained():
     client = FakeClient(means={"पेड़": "tree", "फ़ॉरेस्ट": "forest", "गार्डन": "garden", "देखना भाई": "to see brother"})
     ask = lambda text: answers("lion", {0: "forest"}, (text, True), client=client)
