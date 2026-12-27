@@ -2,9 +2,11 @@
 
 **You always say it in English. Learn it in your own language.**
 
+*Sarvam Year-End Hackathon 2026 · Track: Learn a New Skill · The resolution: “This year I will speak my own language without borrowing.”*
+
 A voice game in 10 Indian languages. Dadi tells you her old stories, and every English word she slips in breaks the railway track. Say that word in your own language, out loud, before the train gets there.
 
-### [▶ Play it now](https://karandomguy.github.io/lauh-path-gamini/) &nbsp;·&nbsp; [Watch it played by voice](https://karandomguy.github.io/lauh-path-gamini/ride.mp4)
+### [▶ Play it now](https://karandomguy.github.io/lauh-path-gamini/) &nbsp;·&nbsp; [Watch it played by voice](https://karandomguy.github.io/lauh-path-gamini/ride.mp4) &nbsp;·&nbsp; [Watch Dadi make a new story](https://x.com/karandomguy/status/2136911789606719648)
 
 ![Dadi says “forest” and the track breaks. पेड़ is wrong, and the game says that it means “tree”. जंगल is right, and the train rolls on](docs/play.webp)
 
@@ -31,21 +33,23 @@ A list you have finished has nothing more to teach. This game keeps going, in Hi
 
 ## Why it matters
 
-The resolution: *this year I will speak my own language without borrowing.*
-
 Many of us speak our mother tongue with an English word in every sentence. We say “idea” and “help” and “mistake” to our own grandmothers. We usually know the other word. It just does not come in time, and a word that is never used is a word that the next family will not hear.
 
 A word list does not fix that, because the hard part is not knowing the word but finding it while you talk. So this game asks for it the way life does: in the middle of a story, out loud, with a train coming.
+
+Research on memory points the same way. For new vocabulary, [recalling a word again and again helped people keep it, and studying it again did not](https://pubmed.ncbi.nlm.nih.gov/18276894/). And [words said aloud are remembered better than words read silently](https://journals.sagepub.com/doi/10.1177/0963721417691356). So there is no list to study first. You find the word, you say it, and if you missed it, it comes back later in another sentence.
 
 It is also for people who are only starting. Every word shows how it sounds in English letters, and Dadi's line is shown in English while she speaks. The first word waits until you get it, and you can pause at any time.
 
 ## What is new here
 
-- **The teacher makes the mistakes.** Dadi slips into English, and you put her right.
-- **A story, not a word list.** You find the word inside a sentence, as you would at home.
-- **Any fitting word counts**, not only the one we thought of. The purest one scores double: पानी is good, जल is better.
-- **A wrong word is a lesson.** You see what it does mean, and why it did not fit.
-- **New stories keep coming.** Dadi makes them from the words you missed and words you have not met.
+| | A word list or a quiz | Lauh Path Gamini |
+| --- | --- | --- |
+| **Who makes the mistake** | You | Dadi. She slips into English, and you put her right |
+| **Where you meet the word** | On a card | In the middle of a sentence, as you would at home |
+| **What counts** | The answer on the card | Any word that fits, and the purest scores double: पानी is good, जल is better |
+| **If you are wrong** | “Try again” | You see what your word does mean, and why it did not fit |
+| **When you finish** | It starts again | Dadi makes a new story from the words you missed and words you have not met (in Hindi so far) |
 
 ## Sarvam is the game
 
@@ -169,6 +173,13 @@ The stories are in `data/tales`, one file for each language, and everything else
 ```
 
 Under each story is a list of other answers that count. The words that only new stories use are in `data/more`, and a language gets new stories once it has that file and a station named `story` in `data/text`. A star marks the purest words, which score double. The nine newer languages have not been checked by someone who grew up with them, so if your grandmother has a better word, please send a pull request.
+
+## What it cannot do yet
+
+- New stories are only in Hindi. The other nine languages have three of the five old stories.
+- Someone who grew up with each of those nine languages still has to check the words.
+- We have not measured how many words a player still knows a week later. The research above is about learning words in general, not about this game.
+- Rare words can be misheard. In our last test with new words, 10 of 11 spoken answers were heard right. आखेटक (hunter) was not.
 
 ## Tests
 
