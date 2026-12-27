@@ -6,8 +6,8 @@ import { FAMILY } from "./track.js";
 
 const RED = "#c9301f";
 
-// `route` is { at, stops }: 1.5 means halfway through the second level.
-export function hud(c, world, track, { score, route }, t) {
+// `route` is { at, stops }: 1.5 means halfway through the second level. `beat` is the score of a friend.
+export function hud(c, world, track, { score, beat, route }, t) {
   const { narrow, w, people } = world, r = narrow ? 17 : 27, gap = narrow ? 39 : 63, y = narrow ? 28 : 46;
   FAMILY.forEach((who, i) => {
     const x = (narrow ? 24 : 46) + i * gap, here = track.coaches.includes(who);
@@ -67,6 +67,12 @@ export function hud(c, world, track, { score, route }, t) {
   const [sx, sy] = narrow ? [12, y + 42] : [to + 12, y + 46];
   c.strokeText(`${score} points`, sx, sy);
   c.fillText(`${score} points`, sx, sy);
+  if (!beat) return;
+  const goal = score > beat ? "You beat your friend!" : `${beat} to beat`, below = sy + (narrow ? 20 : 27);
+  c.font = `700 ${narrow ? 15 : 20}px 'Baloo 2'`;
+  c.fillStyle = "#ffd048";
+  c.strokeText(goal, sx, below);
+  c.fillText(goal, sx, below);
 }
 
 // The edges of the picture turn red as the time runs out.

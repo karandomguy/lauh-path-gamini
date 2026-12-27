@@ -35,8 +35,11 @@ class FakeClient:
         return Thing(choices=[Thing(message=Thing(content=said if isinstance(said, str) else json.dumps(said)))])
 
     async def decide(self, model, state, questions):
-        guess = lambda q: next((sure for word, sure in self.sure.items() if word in q["instructions"] or word in state["title"]), 0.95)
-        return Thing(answers={name: Thing(noul=guess(q)) for name, q in questions.items()})
+        def guess(name, q):  # «king» in `sure` is about that word, and anything else is about the story with that title
+            loan = name.startswith("loan")
+            return next((sure for key, sure in self.sure.items() if (key in q["instructions"] if key[0] == "«" else key in state["title"] and not loan)), 0.05 if loan else 0.95)
+
+        return Thing(answers={name: Thing(noul=guess(name, q)) for name, q in questions.items()})
 
     async def translate(self, input, **_):
         return Thing(translated_text=self.english)
@@ -109,6 +112,13 @@ def test_a_word_that_means_something_else_here_stays_a_word():
     assert best(FakeClient(*[tale()] * 8, sure={"«king»": 0.1})) is None, "but the words you missed must be right"
 
 
+def test_a_story_with_english_in_indian_letters_is_worth_less():
+    """A real one asked a customer to wait: कस्टमर. Our own words are not asked about, whatever they look like."""
+    loan = tale([*LINES[:4], "एक कस्टमर ने भी गाना सुना।"], title="उधार")
+    told = best(FakeClient(loan, tale(title="अपनी"), sure={"«कस्टमर»": 0.9, "अपनी": 0.9, "«गाना» an": 0.9}))
+    assert told["title"] == "अपनी" and best(FakeClient(loan, sure={"«कस्टमर»": 0.9}))["title"] == "उधार", "but it is better than nothing"
+
+
 def test_dadi_does_not_say_every_word_in_english():
     lines = [f"फिर उसे {KNOWN[w][0]} की याद आई।" for w in ("king", "river", "rain", "gift", "letter", "guest", "moon", "village")]
     got = best(FakeClient(tale(lines)), missed=("king", "river"), new=("rain", "gift", "letter", "guest", "moon", "village"))["lines"]
@@ -131,6 +141,7 @@ def test_the_browser_gets_all_it_needs(monkeypatch):
     assert got["again"] == ["king"] and got["fresh"] == ["palace", "song"]
     assert got["meaning"][:2] == ["A {king} could not sleep.", "He walked in his {palace}."] and got["meaning"][4] == "The King slept."
     assert list(got["voices"]) == ["title-new", "new-1-king", "new-2-palace", "new-3", "new-4-song", "new-5"]
+    assert story.unseal("hi-IN", got["pass"]) == {"title": got["title"], "english": got["english"], "lines": got["says"]}
     assert got["accepts"]["king"][0] == "बादशाह" and "राजा" in got["pure"] and got["lines"][0][1] == {"text": "बादशाह", "english": "king"}
 
 
@@ -156,11 +167,56 @@ def test_we_judge_a_new_story_by_our_own_lists_only():
     assert quiz.events.qsize() == 2 and quiz.score["right"] == 1 and not quiz.waiting
 
 
-def test_the_new_words_are_good_answers_too():
-    accepts, pure = more("hi-IN")
-    assert len(accepts) == 40 and len(KNOWN) == 84 and all(len(set(own)) == len(own) >= 2 for own in accepts.values())
-    assert not set(accepts) & {english for tale in tales("hi-IN").values() for english in tale.accepts}
-    assert not any("*" in own for owns in accepts.values() for own in owns) and "वर्षा" in pure and "बारिश" not in pure
+@pytest.mark.parametrize("language", languages())
+def test_the_new_words_are_good_answers_too(language):
+    accepts, pure = more(language)
+    assert 81 <= len(words(language)) <= 84 and all(len(set(own)) == len(own) for own in accepts.values())
+    assert not set(accepts) & {english for tale in tales(language).values() for english in tale.accepts}
+    assert not any("*" in own for owns in accepts.values() for own in owns) and pure
+    assert not set(words(language)) - set(KNOWN), "the same English words in every language"
+    scripts = {ord(c) >> 7 for owns in accepts.values() for own in owns for c in own if c.isalpha()}
+    assert len(scripts) == 1, "a letter from another script"
+
+
+def test_pure_words_have_a_star():
+    assert {"वर्षा", "அறைகூவல்", "আগন্তুক", "തീവണ്ടി"} <= set().union(*(more(language)[1] for language in languages())) and "बारिश" not in more("hi-IN")[1]
+
+
+# ---------- a story for a friend ----------
+
+
+@pytest.mark.parametrize("language", languages())
+def test_a_story_fits_into_a_link_and_comes_out_the_same(language):
+    crow = tales(language)["crow"]
+    theirs = {"title": f"“{crow.title}”", "english": "The Crow’s Party", "lines": [*crow.lines, "…।"]}
+    link = story.seal(language, theirs)
+    assert story.unseal(language, link) == theirs and len(link) < 120, "the old stories are cheap, because the packer knows them"
+    assert set(link) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
+
+
+def test_dadi_reads_only_our_own_stories(monkeypatch):
+    link = story.seal("hi-IN", tale())
+    assert len(link) < 220 and story.unseal("hi-IN", link)
+    changed = [link[:-3] + "AAA", link[1:], "A" + link[1:], "", "é", "AAAAAAAAAAA", link + "A"]
+    assert not any(story.unseal("hi-IN", bad) for bad in changed) and not story.unseal("mr-IN", link), "one of ours, but in another language"
+    with pytest.raises(story.HTTPException) as refused:
+        asyncio.run(story.new_story(same=changed[0]))
+    assert refused.value.status_code == 404
+    monkeypatch.setenv("SARVAM_API_KEY", "another")
+    assert not story.unseal("hi-IN", link)
+
+
+def test_a_friend_gets_the_same_story(monkeypatch):
+    async def say(language, who, text):
+        return text.encode()
+
+    client = FakeClient(english="1. A king could not sleep.")
+    monkeypatch.setattr(story, "sarvam", lambda: client), monkeypatch.setattr(story.voice, "say", say)
+    marked = {**tale(story.mark(LINES, "hi-IN", ["king"], ["song"]))}
+    got = asyncio.run(story.new_story(same=story.seal("hi-IN", marked)))
+    assert not client.asked, "nobody writes anything new"
+    assert got["title"] == marked["title"] and got["says"] == marked["lines"] and list(got["accepts"]) == ["king", "song"] and got["voices"]["new-1-king"]
+    assert story.unseal("hi-IN", got["pass"]), "so the friend can send it back"
 
 
 def test_the_writer_is_told_the_words_and_nothing_else():

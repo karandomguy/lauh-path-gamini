@@ -21,17 +21,18 @@ export function ride(ids, heard, dream) {
 }
 
 // A story that Dadi made for you. She says all its words in English. The more words you know, the less time and help you get.
-export const fresh = (story, known) => ({
-  story, words: Object.keys(story.accepts).length, pairs: 0, day: STOPS[2].day,
-  ...(known < 20 ? { seconds: 7, letters: [0.4, 0.7] } : known < 45 ? { seconds: 6, letters: [0.5] } : { seconds: 5, letters: [0.65] }),
-});
+const PACES = [{ seconds: 7, letters: [0.4, 0.7] }, { seconds: 6, letters: [0.5] }, { seconds: 5, letters: [0.65] }];
+export const paceFor = (known) => (known < 20 ? 0 : known < 45 ? 1 : 2);
+export const fresh = (story, pace) => ({ story, pace, words: Object.keys(story.accepts).length, pairs: 0, day: STOPS[2].day, ...PACES[pace] });
+
+// The ride of a friend, to do again: the same stories and the same words
+export const sameRide = ({ stops }) => stops.map((theirs, n) => (theirs.pass ? { day: STOPS[2].day, dream: true, theirs } : { ...stop(n, theirs.tale), asked: theirs.asked }));
 
 const shuffled = (list, random) => list.map((item) => [random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
 
 // Chooses the words that Dadi will say in English this time. Words you have
 // not met yet come first, so playing again is never quite the same.
-export function pick(tale, level, met = new Set(), random = Math.random) {
-  const lines = tale.lines.map((words, i) => ({ i, swaps: words.flatMap((w) => (w.english ? [w.english] : [])) }));
+function choose(lines, level, met, random) {
   const chosen = new Map(); // line to English words
   const fixed = [level.first, level.last].filter(Boolean);
   for (const english of fixed) chosen.set(lines.find((l) => l.swaps.includes(english)).i, [english]);
@@ -42,6 +43,13 @@ export function pick(tale, level, met = new Set(), random = Math.random) {
   const singles = free.filter((l) => !chosen.has(l.i)).map(({ i, swaps }) => [i, shuffled(swaps, random).sort((a, b) => met.has(a) - met.has(b))[0]]);
   singles.sort(([, a], [, b]) => met.has(a) - met.has(b));
   for (const [i, english] of singles) if (count() < level.words) chosen.set(i, [english]);
+  return chosen;
+}
+
+// The story as Dadi tells it now. In a challenge we know the words already.
+export function pick(tale, level, met = new Set(), random = Math.random) {
+  const lines = tale.lines.map((words, i) => ({ i, swaps: words.flatMap((w) => (w.english ? [w.english] : [])) }));
+  const chosen = level.asked ? new Map(lines.map(({ i, swaps }) => [i, swaps.filter((w) => level.asked.includes(w))])) : choose(lines, level, met, random);
 
   return tale.lines.map((words, i) => {
     const asked = chosen.get(i) ?? [];

@@ -114,8 +114,8 @@ async def say(body: dict) -> list[str]:
 @app.post("/v2/systemone")
 async def prism(body: dict) -> dict:
     assert body["model"] == "sarvam-prism"
-    if "story" in body["state"]:  # a new story: every one is good, and every word means what it should
-        return {"model": "sarvam-prism", "answers": {name: {"type": "noul", "noul": 0.95} for name in body["questions"]}, "usage": {"input_tokens": 400, "output_tokens": 0}}
+    if "story" in body["state"]:  # a new story: every one is good, every word means what it should, and none is English
+        return {"model": "sarvam-prism", "answers": {name: {"type": "noul", "noul": 0.05 if name.startswith("loan") else 0.95} for name in body["questions"]}, "usage": {"input_tokens": 400, "output_tokens": 0}}
     pairs = json.loads((Path(__file__).parent.parent / "data" / "meanings-hi-IN.json").read_text("utf-8"))["same"]
     await asyncio.sleep(0.04)
 

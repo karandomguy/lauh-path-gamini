@@ -138,25 +138,45 @@ export function trouble(text) {
 
 // ---------- the ticket ----------
 
-export function printTicket({ won, name, score, best, words, known, all, cheer, thanks }, again, { another }) {
+export function printTicket({ won, name, score, best, words, known, all, cheer, thanks }, again, { another, challenge, rival }) {
   const mark = { true: "✓", false: "✗" };
   const missed = words.filter((w) => !w.saved), worthReading = [...missed, ...words.filter((w) => w.saved).reverse()].slice(0, 5);
+  const ahead = rival && score - rival.score;
+  const place = !rival ? cheer || (won ? "You brought the train home." : `Everyone fell off. Only ${text.called.dadi} is left.`)
+    : ahead > 0 ? `You win by ${ahead} points!` : ahead < 0 ? `Your friend is still ${-ahead} points ahead.` : "It is a tie!";
   $("ticket").replaceChildren(
     make("header", "", make("b", "", "Lauh Path Gamini"), make("span", "", won ? "Journey done!" : name)),
-    make("p", "count", make("b", "", String(score)), !best ? "points" : score >= best ? "points, your best so far!" : `points. Your best is ${best}.`),
-    make("p", cheer ? "place cheer" : "place", cheer || (won ? "You brought the train home." : `Everyone fell off. Only ${text.called.dadi} is left.`)),
+    rival
+      ? make("p", "count duel", ...[["You", score], ["Your friend", rival.score]].map(([who, points]) => make("span", points === Math.max(score, rival.score) ? "first" : "", make("small", "", who), make("b", "", String(points)))))
+      : make("p", "count", make("b", "", String(score)), !best ? "points" : score >= best ? "points, your best so far!" : `points. Your best is ${best}.`),
+    make("p", cheer || ahead > 0 ? "place cheer" : "place", place),
     make("p", "known", make("b", "", `You know ${known} of ${all} words in ${ENGLISH}`), make("i", "", Object.assign(make("i"), { style: `width: ${(known / all) * 100}%` })), missed.length ? "The ones you missed will come back next time." : ""),
-    make("table", "",
+    rival ? duel(words, rival.got) : make("table", "",
       make("tr", "", ...[`${text.called.dadi} said`, ENGLISH, `Pure ${ENGLISH}`, ""].map((name) => make("th", "", name))),
       ...worthReading.map(({ english, own, pure, saved }) => make("tr", saved ? "" : "missed", make("td", "", english), make("td", "", ...(own === pure ? [] : withSound(own))), make("td", own === pure && saved ? "won" : "", ...withSound(pure)), make("td", "", mark[saved]))),
     ),
     make("p", "thanks", make("b", "", "With Sarvam: "), ...thanks.flatMap(([who, what], i) => [i ? " · " : "", make("b", "", who), ` ${what}`])),
     make("div", "buttons",
-      another ? make("div", "story", Object.assign(make("button", "", "One more story", make("small", "", `${text.called.dadi} makes it up for you`)), { onclick: another })) : "",
-      ...again.map(([label, go, plain]) => Object.assign(make("button", plain || another ? "plain" : "", label), { onclick: go })),
+      another ? big("One more story", `${text.called.dadi} makes it up for you`, another) : "",
+      challenge ? big(rival ? "Send it back" : "Challenge a friend", rival ? "Now it is their turn" : "Same stories, same words", async ({ currentTarget: button }) => {
+        const done = await challenge();
+        if (done) button.lastChild.textContent = done;
+      }) : "",
+      ...again.map(([label, go, plain]) => Object.assign(make("button", plain || another || challenge ? "plain" : "", label), { onclick: go })),
     ),
   );
   $("ticket").hidden = false;
+}
+const big = (label, small, onclick) => Object.assign(make("button", "big", label, make("small", "", small)), { onclick });
+
+// Word by word against a friend. The words that only one of you had come first.
+function duel(words, theirs) {
+  const got = (w) => theirs.includes(w.english), tick = (yes) => make("td", yes ? "yes" : "no", yes ? "✓" : "✗");
+  const order = (w) => (w.saved !== got(w) ? 0 : w.saved ? 2 : 1);
+  return make("table", "duel",
+    make("tr", "", ...[`${text.called.dadi} said`, ENGLISH, "You", "Friend"].map((name) => make("th", "", name))),
+    ...[...words].sort((a, b) => order(a) - order(b)).slice(0, 5).map((w) => make("tr", "", make("td", "", w.english), make("td", "", ...withSound(w.pure || w.own)), tick(w.saved), tick(got(w)))),
+  );
 }
 
 // What a new story is made of

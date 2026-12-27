@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { sounds, spelled, syllables } from "../web/game/sounds.js";
-import { STOPS, choices, fresh, pick, points, purest, ride, stop, wishes } from "../web/game/levels.js";
+import { read, total, unpack, write } from "../web/game/challenge.js";
+import { STOPS, choices, fresh, paceFor, pick, points, purest, ride, sameRide, stop, wishes } from "../web/game/levels.js";
 import { evenly, timing } from "../web/game/timing.js";
 import { FAMILY, Track } from "../web/game/track.js";
 import { voiceFinder } from "../web/mic.js";
@@ -213,7 +214,7 @@ test("a new story is made from words you missed and words you have not met", () 
 });
 
 test("the more words you know, the less time and help you get", () => {
-  const story = { accepts: { king: [], song: [] } }, [first, later, last] = [0, 20, 60].map((known) => fresh(story, known));
+  const story = { accepts: { king: [], song: [] } }, [first, later, last] = [0, 20, 60].map((known) => fresh(story, paceFor(known)));
   assert.ok(first.words === 2 && first.seconds > later.seconds && later.seconds > last.seconds && first.letters.length > later.letters.length);
 });
 
@@ -222,4 +223,39 @@ test("every word of a new story is asked", () => {
   const lines = pick(story, fresh(story, 0));
   assert.deepEqual(lines.map(({ voice }) => voice), ["new-1-king", "new-2", "new-3-song"]);
   assert.deepEqual(lines[0].words[1], { text: "king", english: "king", own: ["बादशाह"], pause: undefined });
+});
+
+// ---------- a challenge ----------
+
+const dreamt = { id: "new", pass: "Abc-_9", accepts: { king: ["बादशाह"], song: ["गाना"], rain: ["बारिश"] }, pure: [], lines: [] };
+// A whole ride: some words asked at each stop, and every third one missed
+const played = () => {
+  const route = [stop(0, "crow"), stop(1, "khichdi"), fresh(dreamt, 1)];
+  const words = route.flatMap((level, n) => asked(level.story ? [{ words: Object.keys(dreamt.accepts).map((english) => ({ english })) }] : pick(tales[level.tale], level)).flat().map((english, i) => ({ english, stop: n, saved: i % 3 !== 1, points: i % 3 !== 1 ? 87 : 0 })));
+  return { byVoice: true, route, words };
+};
+
+test("a link holds the whole ride, and a friend gets the same words", () => {
+  for (let i = 0; i < 50; i++) {
+    const mine = played(), link = write(mine, tales), theirs = read(link, tales), route = sameRide(theirs);
+    assert.match(link, /^[\w.-]+$/);
+    assert.equal(total(theirs), mine.words.reduce((sum, w) => sum + w.points, 0));
+    assert.equal(total(theirs, 1), mine.words.filter((w) => w.stop === 0).reduce((sum, w) => sum + w.points, 0));
+    for (const n of [0, 1]) {
+      const all = mine.words.filter((w) => w.stop === n), again = asked(pick(tales[route[n].tale], route[n])).flat();
+      assert.deepEqual(again.sort(), all.map((w) => w.english).sort());
+      assert.deepEqual(unpack(theirs.stops[n].asked, theirs.stops[n].saved).length <= all.length, true);
+      assert.deepEqual([route[n].seconds, route[n].first], [mine.route[n].seconds, mine.route[n].first]);
+    }
+    assert.ok(route[2].dream && route[2].theirs.pass === "Abc-_9" && route[2].theirs.pace === 1);
+    assert.deepEqual(unpack(Object.keys(dreamt.accepts), theirs.stops[2].saved), ["king", "rain"]);
+  }
+});
+
+test("a link that somebody changed is no challenge", () => {
+  const link = write(played(), tales), bits = link.split(".");
+  const bad = [null, "", "v", "x" + link.slice(1), bits.slice(0, -1).join("."), link + ".crow.1.1.1.crow.1.1.1", link.replace("crow", "constructor"), link.replace("crow", "cow"), ["v", "crow", "0", "0", "1"].join("."), ["v", "crow", "1", "1", "zzzzz"].join("."), ["v", "crow", "1", "-1", "5"].join("."), ["v", "n3", "abc", "1", "5"].join(".")];
+  for (const text of bad) assert.equal(read(text, tales), null, String(text));
+  const { route, words } = played();
+  assert.equal(write({ byVoice: true, route: [fresh({ ...dreamt, pass: "" }, 0)], words }, tales), null, "a story that cannot travel");
 });

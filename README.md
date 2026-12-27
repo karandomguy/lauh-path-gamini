@@ -20,6 +20,8 @@ A voice game in 10 Indian languages. Dadi tells you her old stories, and every E
 
 Can't talk aloud right now? **Play without talking** has the same stories with taps.
 
+At the end, **Challenge a friend** sends them your ride: the same stories, the same words, and your score to beat.
+
 ## Every ride ends with a story made for you
 
 | Dadi makes it up on the way | From words you missed and new ones | And you see what you won back |
@@ -29,9 +31,20 @@ Can't talk aloud right now? **Play without talking** has the same stories with t
 A ride has three stops and takes about two and a half minutes. Dadi tells two of her old stories. While the train rolls into the last stop, she makes up the third one from the words you have just missed. She can do it in all ten languages:
 
 - **What you miss comes back**, a minute later and in a new sentence. So you learn the word and not the line.
-- **New words join in.** Every story also reaches for words you have not met. Hindi has 84 in all, 40 more than its five old stories, and the others have 22 each.
+- **New words join in.** Every story also reaches for words you have not met. There are 81 to 84 in each language, 824 in all.
+- **No English in disguise.** A writer who is asked for Telugu still slips in ప్లాన్, which is only “plan” in Telugu letters. Prism is asked about every word of a new story, and the ones with English in them rarely get told.
 - **It gets harder as you get better.** You get 10 seconds for each word at the first stop, 8 at the second and 7 at the last. When you know 45 words, that is 5.
 - **You decide when to stop.** The ticket has one button for one more story, and it is a new one every time.
+
+## Play against a friend
+
+| Your friend opens the link | Same words, side by side |
+| --- | --- |
+| ![The title board says: 2100, can you beat your friend? Same stories, same words](docs/challenge.jpg) | ![The ticket shows both scores, and for each word who had it and who did not](docs/duel.jpg) |
+
+After a ride, **Challenge a friend** makes a link that you can send in any chat. Your friend gets the same two old stories with the same words in English, and then the very story that Dadi made up for you. The score to beat stays on the screen, every platform tells them who is ahead, and the ticket compares you word by word. If they win, one button sends their ride back to you.
+
+There is no account and no database. [The link itself holds the ride](#how-does-a-ride-fit-into-a-link).
 
 ## Why it matters
 
@@ -59,6 +72,7 @@ On 27 December we gave the game to the builder's mother and did not help. At the
 | **What counts** | The answer on the card | Any word that fits, and the purest scores double: पानी is good, जल is better |
 | **If you are wrong** | “Try again” | You see what your word does mean, and why it did not fit |
 | **When you finish** | It starts again | There is always a story you have not heard, made from the words you missed |
+| **With friends** | Everyone gets other questions | One link, and they get your stories, your words and your score to beat |
 
 ## Sarvam is the game
 
@@ -66,24 +80,26 @@ On 27 December we gave the game to the builder's mother and did not help. At the
 
 | Product | Model | Job in the game | Without it | Code |
 | --- | --- | --- | --- | --- |
-| **Bulbul** | `bulbul:v4-flash` | Dadi, who says “एक घने forest में एक शेर सो रहा था” in one breath, and the station announcer. 928 lines in 10 languages, and every new story | Nobody tells the story | [voice.py](server/voice.py) |
+| **Bulbul** | `bulbul:v4-flash` | Dadi, who says “एक घने forest में एक शेर सो रहा था” in one breath, and the station announcer. 1,470 lines in 10 languages, and every new story | Nobody tells the story | [voice.py](server/voice.py) |
 | **Saaras**, realtime | `saaras:v4` | Hears your answer while you are still saying it, and knows which words to expect | Nobody hears you | [saaras.py](server/saaras.py) |
 | **Sarvam Prism** | `sarvam-prism` | Decides whether a word that is not on our list means the same as the English one | Good answers would be called wrong | [meaning.py](server/meaning.py) |
-| | | Picks the best of four new stories, and drops a word that means something else in its line | Dadi would tell stories that make no sense | [story.py](server/story.py) |
+| | | Picks the best of four new stories, drops a word that means something else in its line, and finds English words in Indian letters | Dadi would tell stories that make no sense, and teach you “plan” | [story.py](server/story.py) |
 | **Sarvam 105B** | `sarvam-105b` | Says what a wrong word means, and rescues a right word that was misheard | You would only hear “try again” | [meaning.py](server/meaning.py) |
 | **Token Factory** | `gemma4` | Writes the last story of every ride, in ten languages, from words you missed and words you have not met | Every ride would be the same | [story.py](server/story.py) |
 | **Sarvam Translate** | `sarvam-translate:v1` | Puts each new story in English at the bottom of the screen | Beginners could not follow it | [story.py](server/story.py) |
 
 You can see them at work while you play. When 105B explains your word or Prism lets a new one in, the game says so, and your ticket lists what each of them did in your ride.
 
-A train does not wait, so they have to be quick. We measured them from 25 to 27 December:
+A train does not wait, so they have to be quick. We measured them from 25 to 28 December:
 
 | | Asked | Usual time | Result |
 | --- | --- | --- | --- |
 | **Prism**, during real games | 62 times | 0.15 seconds | A listed word needs no question at all, and counts while you are still saying it |
 | **105B**, on a test of wrong answers | 57 times | 0.14 seconds | 43 of 43 real words in 10 languages explained correctly |
+| **Prism**, looking for English in disguise | 69 stories, 30 words in each | 0.14 seconds for a whole story | It found 37 of the 40 such words we had marked, and four that we had missed. One false alarm in 2,049 other words |
 | **Gemma 4 and Prism**, writing and choosing a new story | 20 times | 1.5 seconds | 20 of 20 gave a story, and 19 of them had new words |
 | **A whole new story**, translated and spoken too, three in each of the ten languages | 30 times | 3.3 seconds, and 6.8 at most | 29 of 30 gave a story, with 4 to 7 words to win back in each, and always the last one missed |
+| **The same with the longer word lists**, four in each language | 40 times | | 37 of 40 gave a story, with 4.8 words to win back on average. English in disguise was left in 3 of them. Before Prism looked for it, that was 7 of 35 |
 
 ## A ride
 
@@ -113,7 +129,7 @@ bash run.sh
 
 It sets itself up, asks for your key once, and opens the game. The key stays in `.env`, which Git ignores.
 
-Dadi and the announcer have 928 lines in the ten languages, all recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
+Dadi and the announcer have 1,470 lines in the ten languages, all recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
 
 ```bash
 .venv/bin/python -m server.voice
@@ -125,7 +141,7 @@ While you play on your own computer, `recordings/diary.jsonl` notes what was sai
 
 ### Is the answer right?
 
-The Hindi list has about 400 answers for 84 words, and each other language has about 100 for 22. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count. The Indian scripts share one plan in Unicode, so the same rules know that காட்டில் is காடு (`server/match.py`).
+Hindi has about 390 answers for 84 words, and each other language has about 300 for 82. They are compared by sound, so बग़ीचा, बगीचे and बगिचा all count. The Indian scripts share one plan in Unicode, so the same rules know that காட்டில் is காடு (`server/match.py`).
 
 If your word is not on the list, Prism is asked. If Prism says no, 105B says what the word means. When Saaras writes छंव for छाँव, 105B can still tell that you meant “shade”, and it counts. The game never waits more than 1.5 seconds for that. If you repeat Dadi's English word, or say गार्डन, you are told that it is English (`server/quiz.py`).
 
@@ -138,11 +154,17 @@ The browser remembers the words you missed. When the second story ends, it sends
 1. We choose two of the missed words that must be in the story, from two different old stories if we can. The other missed words and the new ones may join if they fit.
 2. Gemma 4 writes four stories at once. We tried Sarvam 105B and DeepSeek too. 105B was the quickest, but its stories were harder to follow.
 3. Our code marks where the story first says each word. That is where Dadi will say it in English.
-4. Prism says how likely it is that a story makes sense, is well told in its language and ends with a smile. A story with new words is worth more, and so is one with many words to win back. The best one wins, and if none is good, there is one more try.
+4. Prism says how likely it is that a story makes sense, is well told in its language and ends with a smile. A story with new words is worth more, and so is one with many words to win back. One with an English word in Indian letters is worth half. The best one wins, and if none is good, there is one more try.
 5. Prism also checks that each word means the same in its line as the English one. If it does not, Dadi simply says it in her own language.
 6. Sarvam Translate writes the English lines, and Bulbul speaks the story as Dadi.
 
 Your answers are judged by our own lists and Prism, as in the other stories. Your missed words stay in your browser. The server gets the words, makes the story and forgets both.
+
+### How does a ride fit into a link?
+
+`?lang=hi&beat=v.crow.1b.f.go.lion.3j.2n.rs.n0.….f.b4` is a whole ride. For each stop it has the story, the words that Dadi said in English, the ones you got and your points. Each word is one bit, so a stop takes about ten letters (`web/game/challenge.js`).
+
+A new story is not in our files, and we keep none. So it travels in the link too, packed into about 290 letters. The packer knows our words and old stories, and only writes down what is different. The server signs it, because Bulbul reads out whatever is in there, and Dadi should read nobody's stories but her own. When your friend plays, the server checks the signature, has the story spoken again and forgets it (`server/story.py`).
 
 ### How does a word sound?
 
@@ -183,12 +205,13 @@ The stories are in `data/tales`, one file for each language, and everything else
 एक घने {जंगल|forest} में एक शेर सो रहा था।
 ```
 
-Under each story is a list of other answers that count. The words that only new stories use are in `data/more`, and a language gets new stories once it has that file and a station named `story` in `data/text`. A star marks the purest words, which score double. The nine newer languages have not been checked by someone who grew up with them, so if your grandmother has a better word, please send a pull request.
+Under each story is a list of other answers that count. The words that only new stories use are in `data/more`. A star marks the purest words, which score double. For the nine newer languages, Prism was asked about every new answer, and Sarvam Translate gave a word from our list for nine in ten. But nobody who grew up with them has checked them yet, so if your grandmother has a better word, please send a pull request.
 
 ## What it cannot do yet
 
 - Someone who grew up with each of the nine languages besides Hindi still has to check the words and the new stories. Now and then an ending in a new line is not quite right, more often in the southern languages.
-- Hindi has 84 words to learn, and the others have 22 so far.
+- Now and then an English word still hides in a new story, in 3 of 37 when we last counted.
+- A challenge compares points, and it is easier to be quick by tapping than by talking. So the link says how your friend played.
 - We have not measured how many words a player still knows a week later. The research above is about learning words in general, not about this game.
 - Rare words can be misheard. In our last test with new words, 10 of 11 spoken answers were heard right. आखेटक (hunter) was not.
 
