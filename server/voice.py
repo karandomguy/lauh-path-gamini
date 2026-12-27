@@ -28,7 +28,7 @@ CAST = {
     "dadi": {"speaker": "shalini_enhi_companion", "pace": 1.0},
     "announcer": {"speaker": "simran_hi_news_breaking", "pace": 1.05},
 }
-CODES = {"or-IN": "od-IN"}  # Bulbul's name for Odia
+CODES = {"or-IN": "od-IN"}  # Sarvam's name for Odia
 
 
 @cache

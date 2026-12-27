@@ -47,7 +47,7 @@ const memory = {
 const met = new Set(memory.get("met", []));
 let missed = memory.get("missed", []); // the last one first
 const every = Object.assign({}, ...Object.values(tales).map((tale) => tale.accepts), more.accepts), all = Object.keys(every);
-const dreams = () => !onlyTaps() && Object.keys(more.accepts).length > 0; // can Dadi make up a story here?
+const dreams = () => !onlyTaps(); // Dadi needs our server to make up a story
 
 // ---------- the story waits for moments, and frame() brings them ----------
 
@@ -625,6 +625,7 @@ function itGrows() {
 
 // The words on the title board, and the languages to choose from
 for (const place of document.querySelectorAll("[data-text]")) place.textContent = text[place.dataset.text];
+$("granny").textContent = text.called.dadi; // Paatti in Tamil, Thakuma in Bengali
 $("languages").replaceChildren(...languages.map((l) => Object.assign(make("a", l.code === code ? "chosen" : "", l.english), { href: `?lang=${l.code.slice(0, 2)}`, title: l.name })));
 
 $("talk").onclick = () => start(true);

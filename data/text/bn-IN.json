@@ -33,6 +33,7 @@
   "sharma": "আরে, আমার চা!"
  },
  "noneFell": "কেউ পড়েনি!",
+ "thinking": "একটা নতুন গল্প ভাবছি…",
  "arrived": "{place} এসে গেল!",
  "praise": [
   "শাবাশ!",
@@ -58,7 +59,8 @@
   "tortoise": [
    "কচ্ছপনগর",
    "KACHCHHAPNAGAR"
-  ]
+  ],
+  "story": ["রূপকথাপুর", "ROOPKATHAPUR"]
  },
  "glue": [
   "আমি",

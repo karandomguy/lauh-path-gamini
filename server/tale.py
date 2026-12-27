@@ -100,7 +100,7 @@ def tales(language: str) -> dict[str, Tale]:
 
 @cache
 def more(language: str) -> tuple[dict[str, list[str]], set[str]]:
-    """Words that none of the stories have. Only Dadi's new stories use them, so not every language has some yet."""
+    """Words that none of the stories have. Only Dadi's new stories use them."""
     return answers(dict(read(MORE / f"{language}.json")))
 
 

@@ -1,8 +1,8 @@
 """A new story from Dadi, made from words you missed and words you have not met.
 
 Gemma 4 writes four at once. We keep those that have the words we need, and Sarvam Prism
-picks the best one: it says how likely it is that a story makes sense, is good Hindi and ends with a
-smile. Then Sarvam Translate puts it in English for the screen, and Bulbul speaks it as Dadi.
+picks the best one: it says how likely it is that a story makes sense, is well told and ends with a
+smile. It works in all our languages. Then Sarvam Translate puts it in English for the screen, and Bulbul speaks it as Dadi.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ HEROES = [
     "a little girl who asks too much", "a boy with a kite", "an old tailor", "a forgetful magician", "a king who cannot sleep", "a shy bear",
     "a proud rooster", "a hungry traveller", "an owl who is afraid of the dark", "a donkey who thinks he is a horse", "a goat who eats everything",
     "a camel who sees the sea for the first time", "a cloud that does not want to rain", "a cook who puts salt in everything",
-    "a barber who talks too much", "a grandmother who learns to ride a bicycle", "a postman on a very slow bicycle", "a crow who wants to dance like a peacock",
+    "a barber who talks too much", "a grandmother who learns to fly a kite", "a potter with a very slow donkey", "a crow who wants to dance like a peacock",
 ]
 WRITE = """You write tiny stories in {language} that a grandmother tells children. They are simple, clear and a little funny. Here is one:
 
@@ -44,11 +44,12 @@ WRITE = """You write tiny stories in {language} that a grandmother tells childre
 
 Now write a new one, about {heroes}.
 These words must be in it, and each must have a real part in the story: {must}.
-Use four or five of these as well, each in a line of its own. Take the ones that fit the story best, and never force one: {maybe}.
+Use four or five of these as well, in different lines. Take the ones that fit the story best, and never force one: {maybe}.
+Write each of these words exactly as it is given here, and build its sentence so that this form is correct in it.
 
 First think of the plot: what the hero wants, what goes wrong, and a funny or sweet surprise at the end.
 Then tell it in seven or eight lines. Each line is one short sentence of 5 to 11 words, in simple spoken {language}. Each line follows from the one before. A child who hears the story once must understand who does what, and why.
-Use no English words and no brackets.
+Every line is a full sentence, and never only a word. Use no brackets and no English words, not even in {language} letters: no “plan”, no “cheese”, no “party”.
 
 Reply with JSON only:
 {{"plot": "one sentence in English", "title": "the name of the story in {language}, 2 to 4 words", "english": "the same name in English", "lines": ["the lines in {language}"]}}"""
@@ -115,12 +116,15 @@ async def write(client: AsyncSarvamAI, language: str, must: list[str], maybe: li
     try:
         said = json.loads(facts["story"])
         lines = [" ".join(line.split()) for line in said["lines"]]
+        lines = [line for line in lines if not any(plain_words(line) == plain_words(known[w][0]) for w in [*must, *maybe])]  # a word is no line
         title, english = said["title"].strip(" .!।"), said["english"].strip()
     except (ValueError, KeyError, TypeError, AttributeError):
         return None
     if not 5 <= len(lines) <= 8 or not 0 < len(title) <= 40 or not 0 < len(english) <= 40:
         return None
     if any(LATIN.search(line.lower()) or set("{}|") & set(line) or not 2 <= len(line.split()) <= 14 for line in [f"{title} {title}", *lines]):
+        return None
+    if len({ord(c) >> 7 for c in "".join([title, *lines]) if c.isalpha()}) > 1:  # each script has its own 128 places, and one line had a letter from the next
         return None
     marked = mark(lines, language, must, maybe)
     return {"title": title, "english": english, "lines": marked} if marked else None
@@ -229,7 +233,7 @@ async def in_english(client: AsyncSarvamAI, language: str, tale: Tale) -> list[s
     try:
         with diary.timed("translate") as facts:
             reply = await client.text.translate(
-                input="\n".join(said), source_language_code=language, target_language_code="en-IN", model="sarvam-translate:v1", mode="formal"
+                input="\n".join(said), source_language_code=voice.CODES.get(language, language), target_language_code="en-IN", model="sarvam-translate:v1", mode="formal"
             )
             facts["english"] = reply.translated_text
     except Exception as error:  # the network and the SDK raise many kinds
@@ -259,7 +263,7 @@ async def tell(language: str, missed: list[str], new: list[str]) -> dict | None:
 @router.post("/story")
 async def new_story(missed: str = "", new: str = "", language: str = "hi-IN") -> dict:
     """English words with commas between them. Only words on our own lists count, so nobody can ask for anything else."""
-    if language not in languages() or not more(language)[0]:
+    if language not in languages():
         raise HTTPException(404)
     known = words(language)
     before, others = ([w for w in dict.fromkeys(text.split(",")) if w in known] for text in (missed, new))

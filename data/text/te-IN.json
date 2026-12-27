@@ -33,6 +33,7 @@
   "sharma": "అయ్యో, నా టీ!"
  },
  "noneFell": "ఎవరూ పడలేదు!",
+ "thinking": "ఒక కొత్త కథ ఆలోచిస్తున్నాను…",
  "arrived": "{place} వచ్చేసింది!",
  "praise": [
   "శభాష్!",
@@ -58,7 +59,8 @@
   "tortoise": [
    "తాబేలుపాడు",
    "TABELUPADU"
-  ]
+  ],
+  "story": ["కథలపల్లి", "KATHALAPALLI"]
  },
  "glue": [
   "నేను",

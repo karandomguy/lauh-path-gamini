@@ -33,6 +33,7 @@
   "sharma": "अरे, माझा चहा!"
  },
  "noneFell": "कोणीच पडलं नाही!",
+ "thinking": "एक नवीन गोष्ट रचते आहे…",
  "arrived": "{place} आलं!",
  "praise": [
   "शाब्बास!",
@@ -58,7 +59,8 @@
   "tortoise": [
    "कासवगाव",
    "KASAVGAON"
-  ]
+  ],
+  "story": ["गोष्टीगाव", "GOSHTIGAON"]
  },
  "glue": [
   "मी",

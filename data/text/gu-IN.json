@@ -33,6 +33,7 @@
   "sharma": "અરે, મારી ચા!"
  },
  "noneFell": "કોઈ ન પડ્યું!",
+ "thinking": "એક નવી વાર્તા વિચારું છું…",
  "arrived": "{place} આવી ગયું!",
  "praise": [
   "શાબાશ!",
@@ -58,7 +59,8 @@
   "tortoise": [
    "કાચબાપુર",
    "KACHBAPUR"
-  ]
+  ],
+  "story": ["વાર્તાનગર", "VAARTANAGAR"]
  },
  "glue": [
   "હું",

@@ -140,7 +140,7 @@ def test_lines_without_english_do_not_stop_the_story():
     assert in_english("Nothing we can use") == [""] * 5 and in_english("1. A king.\n5. He slept.") == ["A {king}.", "", "", "", "He slept."]
 
 
-@pytest.mark.parametrize("missed, language, code", [("", "hi-IN", 400), ("nonsense,king", "hi-IN", 400), ("water,garden", "ta-IN", 404), ("water,garden", "../text/hi-IN", 404)])
+@pytest.mark.parametrize("missed, language, code", [("", "hi-IN", 400), ("nonsense,king", "hi-IN", 400), ("nonsense,king", "ta-IN", 400), ("water,garden", "../text/hi-IN", 404)])
 def test_nobody_can_ask_for_anything_else(missed, language, code):
     with pytest.raises(story.HTTPException) as refused:
         asyncio.run(story.new_story(missed, "", language))
@@ -161,7 +161,6 @@ def test_the_new_words_are_good_answers_too():
     assert len(accepts) == 40 and len(KNOWN) == 84 and all(len(set(own)) == len(own) >= 2 for own in accepts.values())
     assert not set(accepts) & {english for tale in tales("hi-IN").values() for english in tale.accepts}
     assert not any("*" in own for owns in accepts.values() for own in owns) and "वर्षा" in pure and "बारिश" not in pure
-    assert [more(language)[0] for language in languages()[1:]] == [{}] * 9
 
 
 def test_the_writer_is_told_the_words_and_nothing_else():
@@ -169,3 +168,25 @@ def test_the_writer_is_told_the_words_and_nothing_else():
     client = FakeClient()
     asyncio.run(story.write(client, "hi-IN", ["king", "song"], list(more("hi-IN")[0])))
     assert "बादशाह (king), गाना (song)" in client.asked[0] and "{" not in client.asked[0].split("Reply with")[0]
+
+
+@pytest.mark.parametrize("language", languages())
+def test_every_language_can_have_new_stories(language):
+    """The crow's own story, told back to us, has gaps for the words we ask for."""
+    crow = tales(language)["crow"]
+    lines = [crow.spoken(i, set()) for i in range(len(crow.lines))]
+    must, maybe = story.choose(language, list(crow.accepts)[:2], list(words(language)))
+    assert must == list(crow.accepts)[:2]
+    client = FakeClient(tale(lines, crow.title))
+    told = asyncio.run(story.write(client, language, must, maybe))
+    assert told and {m[2] for line in told["lines"] for m in story.SWAP.finditer(line)} >= set(must)
+    assert f"stories in {story.screen_text(language)['english']}" in client.asked[0] and words(language)[must[0]][0] in client.asked[0]
+    text = story.screen_text(language)
+    assert text["thinking"].endswith("…") and len(text["stations"]["story"]) == 2 and text["stations"]["story"] not in [text["stations"][k] for k in text["stations"] if k != "story"]
+
+
+def test_a_word_alone_is_no_line_and_a_letter_from_another_script_is_a_mistake():
+    lines = ["ଗୋଟିଏ ଜଙ୍ଗଲ ଥିଲା।", "ଜଙ୍ଗଲ", "ସେଠି ଜଣେ ଶିକାରୀ ଆସିଲା।", "ସେ ଭୁଲ କଲା।", "ପଶୁ", "ସେ ବହୁତ ଡରିଗଲା।", "ସେ ଘରକୁ ପଳାଇଲା।"]
+    ask = lambda lines: asyncio.run(story.write(FakeClient(tale(lines, "ଶିକାରୀ")), "or-IN", ["hunter", "mistake"], ["forest", "animals"]))
+    assert [line.split("|")[0] for line in ask(lines)["lines"]] == ["ଗୋଟିଏ {ଜଙ୍ଗଲ", "ସେଠି ଜଣେ {ଶିକାରୀ", "ସେ {ଭୁଲ", "ସେ ବହୁତ ଡରିଗଲା।", "ସେ ଘରକୁ ପଳାଇଲା।"]
+    assert ask([*lines[:-1], "ସେ ઘରକୁ ପଳାଇଲା।"]) is None, "that ઘ is Gujarati"

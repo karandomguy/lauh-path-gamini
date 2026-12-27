@@ -33,6 +33,7 @@
   "sharma": "ଆରେ, ମୋ ଚା!"
  },
  "noneFell": "କେହି ପଡ଼ିଲେ ନାହିଁ!",
+ "thinking": "ଗୋଟିଏ ନୂଆ ଗପ ଭାବୁଛି…",
  "arrived": "{place} ଆସିଗଲା!",
  "praise": [
   "ସାବାସ!",
@@ -58,7 +59,8 @@
   "tortoise": [
    "କଇଁଛପୁର",
    "KAINCHHAPUR"
-  ]
+  ],
+  "story": ["ଗପନଗର", "GAPANAGAR"]
  },
  "glue": [
   "ମୁଁ",
