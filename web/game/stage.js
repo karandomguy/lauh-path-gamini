@@ -62,6 +62,7 @@ export const ear = {
   // "listen" while Dadi talks, "speak" or "tap" when it is your turn, or nothing
   turn(whose, hint) {
     $("ear").hidden = !whose;
+    this.by();
     if (!whose || ($("ear").dataset.turn === whose && !hint)) return;
     $("ear").dataset.turn = whose;
     said().className = "said";
@@ -80,6 +81,10 @@ export const ear = {
     said().className = "said wrong";
     said().replaceChildren(make("s", "", word), ` ${why}`, make("small", "", now));
   },
+  // Who knew that, in a small label on top. Only for something that no list of ours could know.
+  by(who = "", what = "") {
+    $("ear").querySelector(".by").replaceChildren(...(who ? [make("b", "", who), ` ${what}`] : []));
+  },
   // The word you said leaves the microphone and flies to the track.
   fly(text, [x, y]) {
     const from = said().getBoundingClientRect(), word = make("b", "flying", text);
@@ -96,12 +101,14 @@ export function banner(own = "", english = "") {
   $("banner").replaceChildren(...both(own, english));
 }
 
-export function showCard({ name, title, english, task, rules }) {
+export function showCard({ name, title, english, task, rules, thanks, thinking }) {
+  $("card").classList.toggle("thinking", Boolean(thinking));
   $("card").replaceChildren(
     make("p", "number", name),
     make("h2", "", english),
     make("p", "local", title),
     make("p", "task", task),
+    thanks ? make("p", "thanks", ...thanks) : "",
     rules.length ? make("div", "rule", ...rules.map(([tag, rule]) => make("p", "", make("b", "", tag), make("span", "", rule)))) : "",
   );
   $("card").hidden = false;
@@ -131,9 +138,9 @@ export function trouble(text) {
 
 // ---------- the ticket ----------
 
-export function printTicket({ won, name, score, best, words, known, all, cheer }, again) {
+export function printTicket({ won, name, score, best, words, known, all, cheer, thanks }, again, { another }) {
   const mark = { true: "✓", false: "✗" };
-  const missed = words.filter((w) => !w.saved), worthReading = [...missed, ...words.filter((w) => w.saved).reverse()].slice(0, 6);
+  const missed = words.filter((w) => !w.saved), worthReading = [...missed, ...words.filter((w) => w.saved).reverse()].slice(0, 5);
   $("ticket").replaceChildren(
     make("header", "", make("b", "", "Lauh Path Gamini"), make("span", "", won ? "Journey done!" : name)),
     make("p", "count", make("b", "", String(score)), !best ? "points" : score >= best ? "points, your best so far!" : `points. Your best is ${best}.`),
@@ -143,19 +150,14 @@ export function printTicket({ won, name, score, best, words, known, all, cheer }
       make("tr", "", ...[`${text.called.dadi} said`, ENGLISH, `Pure ${ENGLISH}`, ""].map((name) => make("th", "", name))),
       ...worthReading.map(({ english, own, pure, saved }) => make("tr", saved ? "" : "missed", make("td", "", english), make("td", "", ...(own === pure ? [] : withSound(own))), make("td", own === pure && saved ? "won" : "", ...withSound(pure)), make("td", "", mark[saved]))),
     ),
-    make("div", "buttons", make("div", "story"), ...again.map(([label, go, plain]) => Object.assign(make("button", plain ? "plain" : "", label), { onclick: go }))),
+    make("p", "thanks", make("b", "", "With Sarvam: "), ...thanks.flatMap(([who, what], i) => [i ? " · " : "", make("b", "", who), ` ${what}`])),
+    make("div", "buttons",
+      another ? make("div", "story", Object.assign(make("button", "", "One more story", make("small", "", `${text.called.dadi} makes it up for you`)), { onclick: another })) : "",
+      ...again.map(([label, go, plain]) => Object.assign(make("button", plain || another ? "plain" : "", label), { onclick: go })),
+    ),
   );
   $("ticket").hidden = false;
 }
 
-// A new story on the ticket: first Dadi thinks, then there is a button. No story, no button.
-export function storyOnTicket(story, go) {
-  const place = $("ticket").querySelector(".story"), ready = story && story !== "soon";
-  place.replaceChildren(ready ? storyButton(story, go) : story ? make("p", "", `${text.called.dadi} is thinking of a new story for you…`) : "");
-  if (ready) $("ticket").querySelectorAll(".buttons > button").forEach((button) => (button.className = "plain"));
-}
-export function storyButton(story, go) {
-  const what = whatIsIn(story).map(([tag, words]) => make("small", "", `${tag}: ${words}`));
-  return Object.assign(make("button", "", `${text.called.dadi} has a new story for you`, ...what), { onclick: go });
-}
+// What a new story is made of
 export const whatIsIn = ({ again, fresh }) => [["You missed", again.join(", ")], ["New", fresh.join(", ")]].filter(([, words]) => words);

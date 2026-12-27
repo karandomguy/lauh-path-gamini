@@ -26,8 +26,9 @@ WRITER = "gemma4"  # wrote better stories than Sarvam 105B in our tests, and as 
 TRIES, ROUNDS = 4, 2
 GOOD, FAIR = 0.5, 0.25  # how sure Prism must be to stop looking, and to tell the best we have at all
 NEW = [0.6, 0.9, 1.0]  # what a story is worth with no new word, with one, and with more
+MANY = [0, 0.3, 0.5, 0.75, 0.95, 1.0]  # and with so many words to win back in all. A ride should not get slower at the end
 MEANT = {"must": 0.3, "maybe": 0.6}  # and of a word, before Dadi says it in English
-MOST = 6  # words that Dadi says in English in one story
+MOST = 7  # words that Dadi says in English in one story
 PATIENCE = 25  # seconds for everything
 
 HEROES = [
@@ -43,10 +44,10 @@ WRITE = """You write tiny stories in {language} that a grandmother tells childre
 
 Now write a new one, about {heroes}.
 These words must be in it, and each must have a real part in the story: {must}.
-Use at least two of these as well, whichever fit the story best, and never force one: {maybe}.
+Use four or five of these as well, each in a line of its own. Take the ones that fit the story best, and never force one: {maybe}.
 
 First think of the plot: what the hero wants, what goes wrong, and a funny or sweet surprise at the end.
-Then tell it in six or seven lines. Each line is one short sentence of 5 to 11 words, in simple spoken {language}. Each line follows from the one before. A child who hears the story once must understand who does what, and why.
+Then tell it in seven or eight lines. Each line is one short sentence of 5 to 11 words, in simple spoken {language}. Each line follows from the one before. A child who hears the story once must understand who does what, and why.
 Use no English words and no brackets.
 
 Reply with JSON only:
@@ -104,7 +105,7 @@ async def write(client: AsyncSarvamAI, language: str, must: list[str], maybe: li
         example="\n".join(crow.spoken(i, set()) for i in range(len(crow.lines))),
         heroes=" or ".join(random.sample(HEROES, 2)),
         must=", ".join(f"{known[english][0]} ({english})" for english in must),
-        maybe=", ".join(known[english][0] for english in maybe[:12]) or "any",
+        maybe=", ".join(known[english][0] for english in maybe[:16]) or "any",
     )
     with diary.timed("writer", must=must) as facts:
         reply = await client.chat.completions_v2(
@@ -186,7 +187,8 @@ async def judge(client: AsyncSarvamAI, language: str, story: dict, must: list[st
             else:
                 kept += 1
                 fresh += english in new
-    return sure["sense"] * sure["language"] * sure["smile"] * (NEW[min(2, fresh)] if new else 1)
+    asked = min(5, kept + len(must))
+    return sure["sense"] * sure["language"] * sure["smile"] * (NEW[min(2, fresh)] if new else 1) * MANY[asked]
 
 
 async def best(client: AsyncSarvamAI, language: str, missed: list[str], new: list[str], model: str = WRITER) -> dict | None:

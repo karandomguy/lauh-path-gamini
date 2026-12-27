@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { sounds, spelled, syllables } from "../web/game/sounds.js";
-import { LEVELS, choices, fresh, pick, points, purest, wishes } from "../web/game/levels.js";
+import { STOPS, choices, fresh, pick, points, purest, ride, stop, wishes } from "../web/game/levels.js";
 import { evenly, timing } from "../web/game/timing.js";
 import { FAMILY, Track } from "../web/game/track.js";
 
@@ -94,28 +94,40 @@ const tales = Object.fromEntries(
   }),
 );
 
-test("every level asks for as many words as it promises, with its pairs, and never the same way twice", () => {
-  for (const level of LEVELS) {
-    const seen = new Set();
-    for (let n = 0; n < 60; n++) {
-      const lines = pick(tales[level.tale], level), asked = lines.map((l) => l.words.filter((w) => w.english).map((w) => w.english));
-      assert.equal(asked.flat().length, level.words, level.tale);
-      assert.equal(asked.filter((a) => a.length > 1).length, level.pairs, level.tale);
-      if (level.first) assert.equal(asked.flat()[0], level.first);
-      if (level.last) assert.equal(asked.flat().at(-1), level.last);
-      seen.add(asked.flat().join());
+const asked = (lines) => lines.map((l) => l.words.flatMap((w) => w.english ?? []));
+
+test("almost every line has a word to win back, wherever a story is told", () => {
+  for (const id of Object.keys(tales)) {
+    const lines = tales[id].lines.filter((l) => l.some((w) => w.english)).length;
+    for (const n of STOPS.keys()) {
+      const level = stop(n, id);
+      for (let i = 0; i < 40; i++) {
+        const words = asked(pick(tales[id], level)), all = words.flat();
+        assert.ok(all.length >= Math.min(level.words, lines) && all.length <= level.words, `${id} at stop ${n + 1}: ${all}`);
+        assert.ok(words.filter((w) => w.length > 1).length <= level.pairs, id);
+        if (level.first) assert.equal(all[0], level.first);
+        if (level.last) assert.equal(all.at(-1), level.last);
+      }
     }
-    assert.ok(seen.size > 2, `${level.tale} should vary`);
   }
 });
 
+test("a ride tells two old stories and one new one, and it is another ride next time", () => {
+  const ids = Object.keys(tales), first = ride(ids, {}, true);
+  assert.deepEqual(first.map((s) => s.tale), ["crow", "lion", "tortoise"], "the last one is for when nobody can make up a story");
+  assert.deepEqual(first.map((s) => Boolean(s.dream)), [false, false, true]);
+  assert.ok(first[0].seconds > first[1].seconds && first[1].seconds > first[2].seconds);
+  assert.deepEqual(ride(ids, { crow: 1, lion: 1 }, true).map((s) => s.tale), ["tortoise", "khichdi", "dadi"]);
+  assert.deepEqual(ride(["crow", "lion", "tortoise"], { crow: 1, lion: 1, tortoise: 1 }, false).map((s) => s.tale), ["crow", "lion", "tortoise"]);
+});
+
 test("words you have not met come first", () => {
-  const met = new Set(["empty", "idea", "stones"]);
-  for (let n = 0; n < 20; n++) assert.deepEqual(pick(tales.crow, LEVELS[0], met).flatMap((l) => l.words.flatMap((w) => w.english ?? [])), ["water", "garden", "hard work"]);
+  const met = new Set(["empty"]);
+  for (let n = 0; n < 20; n++) assert.deepEqual(asked(pick(tales.crow, stop(0, "crow"), met)).flat(), ["water", "garden", "idea", "stones", "hard work"]);
 });
 
 test("the voice file, the timing and the buttons fit the line", () => {
-  const line = pick(tales.crow, LEVELS[0])[0];
+  const line = pick(tales.crow, stop(0, "crow"))[0];
   assert.equal(line.voice, "crow-1-water");
   const starts = evenly(line.words, 4);
   assert.ok(starts[0] === 0 && starts.every((s, i) => !i || s > starts[i - 1]) && starts.at(-1) < 4);

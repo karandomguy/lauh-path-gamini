@@ -57,11 +57,15 @@ SHORT = re.compile(r"[a-z][a-z' -]{1,28}")
 translated: dict[tuple[str, str], str | None] = {}  # what 105B said before
 
 
+def on_our_list(language: str, own: str) -> str | None:
+    """What this word means, if one of the stories has it."""
+    return next((english for english, accepts in words(language).items() if plain(own) in map(plain, accepts)), None)
+
+
 async def in_english(client: AsyncSarvamAI, language: str, own: str) -> tuple[str | None, bool]:
     """What this word means, or nothing if we cannot say. And whether it is only English in Indian letters."""
-    for english, accepts in words(language).items():  # our own words need no question
-        if plain(own) in map(plain, accepts):
-            return english, False
+    if english := on_our_list(language, own):  # our own words need no question
+        return english, False
     if (language, own) not in translated:
         with diary.timed("105b", own=own) as facts:
             reply = await client.chat.completions_v2(

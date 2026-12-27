@@ -1,8 +1,8 @@
-// The game from the title to the ticket. Dadi tells five stories and slips in
-// English words.
+// The game from the title to the ticket. Dadi tells three stories and slips in
+// English words. She makes up the last one on the way.
 import { openMic } from "../mic.js";
 import { micTrouble, openLine } from "../talk.js";
-import { EXTRA, LEVELS as ALL, choices, fresh, pick, points, purest, wishes } from "./levels.js";
+import { EXTRA, choices, fresh, leastHeard, pick, points, purest, ride, stop, wishes } from "./levels.js";
 import { boast, chat, danger, farewell, hud } from "./overlay.js";
 import { clamp, mix } from "./pen.js";
 import { drawPictures } from "./pictures.js";
@@ -10,17 +10,17 @@ import { Sound } from "./sound.js";
 import { spelled } from "./sounds.js";
 import { ENGLISH, code, languages, more, ours, say as words, tales, text } from "./text.js";
 import { evenly, guess, timing } from "./timing.js";
-import { $, Question, announce, banner, ear, hideCard, make, offer, printTicket, showCard, storyButton, storyOnTicket, trouble, whatIsIn, withSound } from "./stage.js";
+import { $, Question, announce, banner, ear, hideCard, make, offer, printTicket, showCard, trouble, whatIsIn, withSound } from "./stage.js";
 import { COACH, ENGINE, FAMILY, PLATFORM, Track } from "./track.js";
 import { WORD, World } from "./world.js";
 
 const SLOW = 0.6; // time slows down while someone floats away
+const THINK = 10; // seconds Dadi may think of a new story once the train stands still. Then she tells an old one
 const HOLD = 45; // Sarvam hangs up after a minute without sound, so in a long pause we do it first
 
 const ruler = document.createElement("canvas").getContext("2d");
 const measure = (text) => ((ruler.font = WORD), ruler.measureText(text).width);
 const world = new World($("picture")), pictures = [...document.querySelectorAll("#title canvas")];
-const LEVELS = ALL.filter(({ tale }) => tales[tale]);
 const far = document.body.dataset.voice; // our server, if it is not where the page is
 const onlyTaps = () => document.body.classList.contains("taps"); // no server is listening, so there is nobody to talk to
 
@@ -28,7 +28,7 @@ let scene = "title"; // title, card, tell, ask, fall, arrive, ticket
 let track, stations, game = null, sound, cheerUntil = 0, loud = 0;
 let quietAt = 0; // when the line being spoken now will be over
 
-// What this browser remembers for each language: words you met, your best score and how far you came
+// What this browser remembers for each language: words you met and missed, the stories you heard and your best score
 const mine = (key) => (ours ? `lpg-${key}` : `lpg-${code}-${key}`);
 const memory = {
   get(key, other) {
@@ -46,7 +46,8 @@ const memory = {
 };
 const met = new Set(memory.get("met", []));
 let missed = memory.get("missed", []); // the last one first
-const every = Object.assign({}, ...LEVELS.map(({ tale }) => tales[tale].accepts), more.accepts), all = Object.keys(every);
+const every = Object.assign({}, ...Object.values(tales).map((tale) => tale.accepts), more.accepts), all = Object.keys(every);
+const dreams = () => !onlyTaps() && Object.keys(more.accepts).length > 0; // can Dadi make up a story here?
 
 // ---------- the story waits for moments, and frame() brings them ----------
 
@@ -64,12 +65,14 @@ const stay = (mine) => {
   if (game !== mine) throw LEFT;
 };
 
-function reset(level = 0) {
-  const [name, english] = text.stations[level ? LEVELS[level - 1].tale : "start"];
+const stationOf = ({ story, tale }) => text.stations[story ? "story" : tale];
+
+function reset(from) {
+  const [name, english] = from ? stationOf(from) : text.stations.start;
   track = new Track(measure);
   stations = [{ x: -330, from: -2520, to: 0, name, english, born: -9 }];
   world.clear();
-  world.day = level ? LEVELS[level].day[0] : 0.05;
+  world.day = from ? from.day[1] : 0.05;
   pending = [];
   cheerUntil = quietAt = 0;
   $("questions").replaceChildren();
@@ -86,13 +89,13 @@ function home(problem = "") {
   scene = "title";
   $("title").hidden = false;
   trouble(problem);
-  drawLevels();
+  itGrows();
 }
 
 // ---------- one game ----------
 
-// The route is the five levels, or one new story.
-async function start(byVoice, from = 0, route = LEVELS) {
+// The route is a ride with three stops, or one more new story.
+async function start(byVoice, from = 0, route = ride(Object.keys(tales), memory.get("told", {}), dreams())) {
   await wakeSound();
   trouble("");
   let mic = null;
@@ -116,15 +119,15 @@ async function start(byVoice, from = 0, route = LEVELS) {
   for (const who of FAMILY) world.people[who].gaze = null;
   document.body.classList.toggle("tapping", !byVoice);
   $("ear").classList.toggle("deaf", !byVoice);
-  reset(from);
-  const mine = (game = { byVoice, mic, line: null, taps: !byVoice, route, level: from, told: 0, letters: [], score: 0, words: [], asked: 0, openAt: 0, said: null, over: false, praise: [], meaning: [], calls: 0 });
+  reset(route[from - 1]);
+  const mine = (game = { byVoice, mic, line: null, taps: !byVoice, route, level: from, told: 0, letters: [], score: 0, words: [], asked: 0, openAt: 0, said: null, over: false, praise: [], meaning: [], calls: 0, did: { lines: 0, heard: 0, let: 0, explained: 0 } });
   for (let i = 1; i <= 5; i++) sound.load(`praise-${i}`).then((voice) => voice && mine.praise.push(voice));
   sound.load("pure").then((voice) => (mine.pure = voice));
   try {
     for (; game.level < route.length && !game.over; game.level++) {
+      if (route[game.level].dream) route[game.level] = await dream(mine, route[game.level]);
       await tale(mine, route[game.level]);
       if (game.over) break;
-      if (route === LEVELS) memory.set("reached", Math.max(memory.get("reached", 0), game.level + 1));
     }
     finish();
   } catch (error) {
@@ -171,15 +174,17 @@ async function tale(mine, level) {
   Object.assign(game, { story, letters: level.letters, day: level.day, told: 0, lostHere: 0 });
   scene = "card";
   ear.turn(null);
+  const asked = lines.map(({ words }) => words.filter((w) => w.english).length), rule = Math.max(...asked) > 1 ? "Now two words can come at once!" : level.rule;
   showCard({
-    name: isNew ? `A new story from ${text.called.dadi}` : `Level ${game.level + 1}`, title: story.title, english: story.english,
-    rules: isNew ? whatIsIn(story) : level.rule ? [["New", level.rule]] : [],
-    task: `${text.called.dadi} will slip in ${level.words} English words. You get ${level.seconds} seconds for each.`,
+    name: isNew ? "Made for you just now" : whichStop(mine), title: story.title, english: story.english,
+    rules: isNew ? whatIsIn(story) : rule ? [["New", rule]] : [],
+    thanks: isNew && ["Written by ", make("b", "", "Gemma 4"), ", checked by ", make("b", "", "Sarvam Prism"), ", told by ", make("b", "", "Bulbul")],
+    task: `${text.called.dadi} will slip in ${asked.reduce((a, b) => a + b)} English words. You get ${level.seconds} seconds for each.`,
   });
   sound.load(`title-${story.id}`).then((voice) => scene === "card" && say(voice));
   const path = `/ws/tale?${new URLSearchParams({ id: story.id, language: code, words: isNew ? Object.keys(story.accepts) : "" })}`;
   const opening = game.byVoice ? connect(path, hear, isNew && { type: "story", lines: story.says }) : null; // the server has not kept a new story
-  await wait(level.rule || isNew ? 5 : 3.6);
+  await wait(rule || isNew ? 5 : 3.6);
   await Promise.race([voices[0], wait(5)]);
   game.line = await opening;
   stay(mine);
@@ -194,7 +199,27 @@ async function tale(mine, level) {
     game.told = (i + 1) / lines.length;
   }
   hangUp(mine);
-  await pullIn(mine, text.stations[isNew ? "story" : level.tale]);
+  if (!isNew) memory.set("told", { ...memory.get("told", {}), [level.tale]: (memory.get("told", {})[level.tale] ?? 0) + 1 });
+  if (mine.route[mine.level + 1]?.dream) mine.idea = think(); // while the train rolls in
+  await pullIn(mine, stationOf(level));
+}
+
+const whichStop = ({ level, route }) => (route.length > 1 ? `Stop ${level + 1} of ${route.length}` : "One more story");
+
+// The last story is made on the way, from the words you have just missed.
+async function dream(mine, level) {
+  scene = "card";
+  ear.turn(null);
+  Object.assign(mine, { day: level.day, told: 0 });
+  showCard({
+    name: whichStop(mine), title: text.thinking ?? "", english: `${text.called.dadi} is making up a story…`, thinking: true, rules: [],
+    task: missed.some((w) => every[w]) ? "It is made from the words you missed." : "It is made from words you have not met yet.",
+  });
+  const [story] = await Promise.all([Promise.race([mine.idea ?? think(), wait(THINK).then(() => null)]), wait(2)]);
+  stay(mine);
+  if (!story) return level.tale ? { ...level, dream: false } : stop(2, leastHeard(Object.keys(tales), memory.get("told", {}))[0]);
+  keep(null);
+  return fresh(story, met.size);
 }
 
 // Dadi speaks a line, and each word flies to the track as she says it.
@@ -208,6 +233,7 @@ async function tell(mine, { words }, piece, loading, level) {
   const seconds = voice?.duration ?? guess(words), starts = voice ? timing(words, { data: voice.getChannelData(0), rate: voice.sampleRate }) : evenly(words);
   const began = track.now, cracks = [];
   say(voice);
+  mine.did.lines++;
   for (const [at, { english, own }] of words.entries()) {
     await wait(starts[at], began);
     track.words({ piece, words: words.slice(0, at + 1) }, world.mouth(track));
@@ -290,6 +316,7 @@ function offerTaps() {
 function hear(news) {
   if (!game) return;
   if (news.type === "heard") game.heard = news;
+  if (["right", "wrong", "english"].includes(news.type)) game.did.heard++;
   if (news.type === "right") return right(news);
   if (news.type === "wrong" && news.means) return lesson(news);
   // While Dadi is still talking, what we hear may be her own voice from the speakers.
@@ -301,27 +328,30 @@ function hear(news) {
 }
 
 // What the wrong word means. If you were quicker than Dadi, it waits until she has finished.
-async function lesson({ own, means }) {
+async function lesson({ own, means, by }) {
   const mine = game, [open] = track.cracks, { heard } = mine;
   if (!open) return;
   await until(() => scene === "ask" && track.now > mine.asking + 1);
   if (game !== mine || track.cracks[0] !== open || mine.heard !== heard) return;
   ear.wrong(own, `(${spelled(own, code)}) means “${means}”`, `Not “${open.english}”. Try again!`);
+  if (by) mine.did.explained++, ear.by("Sarvam 105B", "knows this word");
   sound.wrong();
 }
 
-function right({ id, own }) {
+function right({ id, own, by }) {
   const open = track.cracks.find((c) => c.id === id);
   if (!open) return;
   const best = bestFor(open.english), pure = own === best || game.story.pure.includes(own);
   const gained = points(open.guide ? 0 : track.left(open), pure), plank = track.mend({ id, own });
   game.score += gained;
-  game.words.push({ english: open.english, own, pure: pure ? own : best, saved: true });
+  game.words.push({ english: open.english, own, pure: pure ? own : best, saved: true, stop: game.level });
+  if (by) game.did.let++;
   met.add(open.english);
   memory.set("met", [...met]);
   remember(open.english, true);
   // Pure Hindi scores double. If your word was an everyday one, you see the pure one for next time.
-  open.question.close(pure ? "right pure" : "right", own, pure ? `Pure ${ENGLISH}! Double points` : best && `Even purer: ${best} (${spelled(best, code)})`);
+  const thanks = { prism: `New to ${text.called.dadi}! Sarvam Prism says it fits`, "105b": "Sarvam 105B understood you" }[by];
+  open.question.close(pure ? "right pure" : "right", own, pure ? `Pure ${ENGLISH}! Double points` : thanks || (best && `Even purer: ${best} (${spelled(best, code)})`));
   world.sparkle(plank, plank.state === "gold" ? ["#ffd048", "#fff3c0", "#ff9d2e"] : ["#e3eaee", "#ffffff", "#9fb4c2"]);
   if (pure) world.sparkle(plank, ["#ff8a1f", "#ffc629", "#e8407a", "#fff3c0"], 70);
   world.float(plank, `+${gained}`);
@@ -379,7 +409,7 @@ async function fall({ crack: missed, who, tail }) {
 function settle(missed) {
   offer([]);
   game.line?.tell({ type: "lost", id: missed.id });
-  game.words.push({ english: missed.english, own: missed.own[0], pure: bestFor(missed.english), saved: false });
+  game.words.push({ english: missed.english, own: missed.own[0], pure: bestFor(missed.english), saved: false, stop: game.level });
   remember(missed.english, false);
   missed.question.close("missed");
 }
@@ -424,9 +454,9 @@ async function pullIn(mine, [name, english]) {
 // ---------- the ticket ----------
 
 function finish() {
-  const mine = game, won = !mine.over, { score, level, words: answered, byVoice, route } = mine, { story } = route[0];
-  const best = story ? 0 : Math.max(score, memory.get("best", 0));
-  if (!story) memory.set("best", best);
+  const mine = game, won = !mine.over, { score, level, words: answered, byVoice, route, did } = mine, { story } = route.at(-1), alone = route.length === 1;
+  const best = alone ? 0 : Math.max(score, memory.get("top", 0));
+  if (!alone) memory.set("top", best);
   game.mic?.close();
   hangUp(game);
   track.cracks = [];
@@ -434,15 +464,27 @@ function finish() {
   $("questions").replaceChildren();
   banner(), announce(), offer([]), ear.turn(null);
   won ? sound.home() : sound.bell(3);
-  const again = [["Play again", () => start(byVoice, 0, route)]];
-  if (!won && level) again.push([`From level ${level + 1}`, () => start(byVoice, level), true]);
+  const again = [["Play again", () => start(byVoice)]];
+  if (!won && (level || alone)) again.push(["This story again", () => start(byVoice, level, route), true]);
   else again.push(["Home", () => home(), true]);
-  const name = story ? "A new story" : `Level ${level + 1}`, cheer = story && progress(story, answered.filter(({ saved }) => saved).map(({ english }) => english));
-  printTicket({ won, name, score, best, words: answered, known: all.filter((w) => met.has(w)).length, all: all.length, cheer }, again);
-  if (story) keep(null);
-  offerStory(mine);
+  const words = [...new Map(answered.map((w) => [w.english, w])).values()]; // a word you missed first and got later is yours now
+  const cheer = won && story && progress(story, answered.filter((w) => w.saved && w.stop === level - 1).map(({ english }) => english));
+  printTicket({ won, name: whichStop(mine), score, best, words, known: all.filter((w) => met.has(w)).length, all: all.length, cheer, thanks: helpers(did, story && (won || level === route.length - 1)) }, again, {
+    another: dreams() && (() => start(byVoice, 0, [{ day: route.at(-1).day, dream: true }])),
+  });
   // Dadi never gives up on you.
   if (!won) wait(1.8).then(() => game === mine && speaks("dadi", "Come, one more try!", 4));
+}
+
+// Which parts of Sarvam did something in this ride, and what
+function helpers({ lines, heard, let: good, explained }, story) {
+  const some = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`, did = [["Bulbul", `told ${some(lines, "line")}`]];
+  if (heard) did.push(["Saaras", `heard ${some(heard, "answer")}`]);
+  if (story) did.push(["Gemma 4", "wrote your story"]);
+  const prism = [story && "picked it", good && `let in ${some(good, "word")} we never thought of`].filter(Boolean);
+  if (prism.length) did.push(["Prism", prism.join(" and ")]);
+  if (explained) did.push(["105B", `explained ${some(explained, "word")}`]);
+  return did;
 }
 
 function speaks(who, words, long = 2) {
@@ -460,7 +502,7 @@ function progress({ again, fresh }, saved) {
 
 // ---------- a new story ----------
 
-// Dadi makes it while you read your ticket. It waits in this browser until you play it, even if you come back tomorrow.
+// One that came too late waits in this browser for the next time, unless you know its words by then.
 let next = memory.get("next", null), writing = null;
 if (!next?.fresh) next = null;
 function keep(story) {
@@ -468,29 +510,14 @@ function keep(story) {
   memory.set("next", story);
 }
 
-// A new one is needed if none is waiting, or if you have learned every word that the waiting one was made for.
-const needed = () => (!next || (missed.length > 0 && !next.again.some((w) => missed.includes(w)))) && !onlyTaps() && Object.keys(more.accepts).length > 0;
-
 async function think() {
-  if (!needed()) return next;
+  const last = missed.find((w) => every[w]);
+  if (next && (!last || next.again.includes(last))) return next;
   writing ??= fetch(`${far ?? ""}/story?${new URLSearchParams({ language: code, ...wishes(missed, met, every) })}`, { method: "POST", signal: AbortSignal.timeout(30000) })
     .then((reply) => (reply.ok ? reply.json() : null))
-    .catch(() => null) // no story today, so there is no button
-    .then((story) => {
-      writing = null;
-      if (story) keep(story);
-      if (scene === "title") drawLevels();
-      return next;
-    });
+    .catch(() => null) // no story today, so she tells an old one
+    .then((story) => ((writing = null), story && keep(story), story));
   return writing;
-}
-
-const tellNew = (byVoice, story) => start(byVoice, 0, [fresh(story, met.size)]);
-
-async function offerStory(mine) {
-  if (needed()) storyOnTicket("soon");
-  const story = await think();
-  if (game === mine && scene === "ticket") storyOnTicket(story, () => tellNew(mine.byVoice, story));
 }
 
 // ---------- every frame ----------
@@ -586,16 +613,9 @@ function frame(now) {
 
 // ---------- the title ----------
 
-// Every story is open from the start. The ones you have finished are gold.
-function drawLevels() {
-  const reached = memory.get("reached", 0);
-  $("levels").replaceChildren(
-    make("span", "", "Levels"),
-    ...LEVELS.map(({ tale }, i) => Object.assign(make("button", i < reached ? "done" : "", String(i + 1)), { onclick: () => start(!onlyTaps(), i), title: tales[tale].english })),
-  );
-  const known = all.filter((w) => met.has(w)).length, back = Object.keys(more.accepts).length ? "come back in new stories, along with new ones" : "come back when you play again";
-  $("grows").replaceChildren(...(known ? [make("b", "", `You know ${known} of ${all.length} words.`), ` The ones you miss ${back}.`] : [make("b", "", "It grows with you."), ` Words you miss ${back}.`]));
-  $("waiting").replaceChildren(next ? storyButton(next, () => tellNew(!onlyTaps(), next)) : "");
+function itGrows() {
+  const known = all.filter((w) => met.has(w)).length, first = known ? `You know ${known} of ${all.length} words.` : "It grows with you.";
+  $("grows").replaceChildren(make("b", "", first), dreams() ? ` Every ride ends with a new story, made from the words you miss.` : " The words you miss come back when you play again.");
 }
 
 // The words on the title board, and the languages to choose from
@@ -669,5 +689,5 @@ requestAnimationFrame(frame);
 // so it is ready by the time you talk. If it cannot listen today, the page is about tapping.
 if (far && !(await fetch(`${far}/hello`).then((reply) => reply.json(), () => null))?.open) {
   document.body.classList.add("taps");
-  drawLevels();
+  itGrows();
 }

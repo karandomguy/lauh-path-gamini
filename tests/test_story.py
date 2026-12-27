@@ -109,10 +109,16 @@ def test_a_word_that_means_something_else_here_stays_a_word():
     assert best(FakeClient(*[tale()] * 8, sure={"«king»": 0.1})) is None, "but the words you missed must be right"
 
 
-def test_dadi_says_at_most_six_words_in_english():
-    lines = [f"फिर उसे {KNOWN[w][0]} की याद आई।" for w in ("king", "river", "rain", "gift", "letter", "guest", "moon")]
-    got = best(FakeClient(tale(lines)), missed=("king", "river"), new=("rain", "gift", "letter", "guest", "moon"))["lines"]
+def test_dadi_does_not_say_every_word_in_english():
+    lines = [f"फिर उसे {KNOWN[w][0]} की याद आई।" for w in ("king", "river", "rain", "gift", "letter", "guest", "moon", "village")]
+    got = best(FakeClient(tale(lines)), missed=("king", "river"), new=("rain", "gift", "letter", "guest", "moon", "village"))["lines"]
     assert sum("{" in line for line in got) == story.MOST and "|king}" in got[0]
+
+
+def test_a_story_with_many_words_to_win_back_is_worth_more():
+    lines = [f"फिर उसे {KNOWN[w][0]} की याद आई।" for w in ("king", "palace", "advice", "song", "rain", "gift")]
+    few = tale([*lines[:4], "वह बहुत थक गया था।", "फिर वह सो गया।"], title="थोड़े")
+    assert best(FakeClient(few, tale(lines, title="बहुत"), sure={"बहुत": 0.94}), new=("advice", "song", "rain", "gift"))["title"] == "बहुत"
 
 
 def test_the_browser_gets_all_it_needs(monkeypatch):

@@ -1,20 +1,29 @@
-// What each level asks of you, and which words Dadi picks. Every level brings one new rule.
-export const LEVELS = [
-  { tale: "crow", words: 3, pairs: 0, seconds: 10, letters: [0.35, 0.6, 0.85], first: "water", day: [0.04, 0.2] },
-  { tale: "lion", words: 4, pairs: 0, seconds: 8, letters: [0.4, 0.75], day: [0.2, 0.4],
+// A ride has three stops. Dadi tells two of her old stories, and makes up the last one from the words you have just missed.
+export const STOPS = [
+  { words: 5, pairs: 0, seconds: 10, letters: [0.35, 0.6, 0.85], day: [0.04, 0.3] },
+  { words: 7, pairs: 0, seconds: 8, letters: [0.4, 0.75], day: [0.3, 0.66],
     rule: "The purest words score double." },
-  { tale: "tortoise", words: 5, pairs: 1, seconds: 7, letters: [0.45], day: [0.4, 0.66],
-    rule: "Now two words can come at once!" },
-  { tale: "khichdi", words: 6, pairs: 2, seconds: 6, letters: [0.6], day: [0.7, 0.98],
+  { words: 8, pairs: 1, seconds: 7, letters: [0.5], day: [0.72, 1.3],
     rule: "The train is faster now!" },
-  { tale: "dadi", words: 7, pairs: 2, seconds: 5, letters: [], last: "train", day: [1, 1.36],
-    rule: "No more letters to help you!" },
 ];
+const ONLY = { crow: { first: "water" }, dadi: { last: "train" } }; // the word that opens or closes a story
 export const EXTRA = 3; // more seconds for the second word of a pair
+
+// The old stories, with the ones you have heard least first. The crow opens your very first ride.
+export const leastHeard = (ids, heard) => [...ids].sort((a, b) => (heard[a] ?? 0) - (heard[b] ?? 0));
+
+export const stop = (n, tale) => ({ ...STOPS[n], ...ONLY[tale], tale });
+
+// Where the train stops. If nobody can make up a story, the last one is an old one too.
+export function ride(ids, heard, dream) {
+  const [first, second, last] = leastHeard(ids, heard);
+  return [stop(0, first), stop(1, second), { ...stop(2, last), dream }];
+}
+
 // A story that Dadi made for you. She says all its words in English. The more words you know, the less time and help you get.
 export const fresh = (story, known) => ({
-  story, words: Object.keys(story.accepts).length, pairs: 0, day: [0.3, 0.62],
-  ...(known < 20 ? { seconds: 8, letters: [0.4, 0.75] } : known < 45 ? { seconds: 7, letters: [0.5] } : { seconds: 6, letters: [0.65] }),
+  story, words: Object.keys(story.accepts).length, pairs: 0, day: STOPS[2].day,
+  ...(known < 20 ? { seconds: 7, letters: [0.4, 0.7] } : known < 45 ? { seconds: 6, letters: [0.5] } : { seconds: 5, letters: [0.65] }),
 });
 
 const shuffled = (list, random) => list.map((item) => [random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);

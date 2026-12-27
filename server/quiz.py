@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from .english import LATIN, plain
 from .helpers import Helpers
 from .match import contains, nearest, plain_words
-from .meaning import in_english, same_meaning
+from .meaning import in_english, on_our_list, same_meaning
 from .saaras import Heard
 from .tale import Tale, screen_text
 
@@ -79,13 +79,14 @@ class Quiz(Helpers):
         elif english:  # they said Dadi's word again
             self.tell("english", text=english)
 
-    def right(self, question: Question, own: str) -> None:
+    def right(self, question: Question, own: str, by: str = "") -> None:
+        """A good word. If it was not on our list, the player hears who let it through."""
         if self.waiting.pop(question.id, None):
             self.score["right"] += 1
             for piece, words in self.pieces.items():  # so one word cannot answer the next question too
                 self.used[piece] = self.used.get(piece, 0) + len(words)
             self.pieces = {}
-            self.tell("right", id=question.id, english=question.english, own=own)
+            self.tell("right", id=question.id, english=question.english, own=own, by=by)
 
     async def ask_prism(self, text: str, said: list[str], story: set[str], english: str | None, own: str) -> None:
         """Was it a good word that we did not list? If not, say so."""
@@ -98,7 +99,7 @@ class Quiz(Helpers):
             sure = await same_meaning(self.client, question.english, new, question.sentence) if new else {}
             best = max(sure, key=sure.get, default=None)
             if best and sure[best] >= SURE and question.id in self.waiting:
-                self.right(question, best)
+                self.right(question, best, "prism")
                 return True
             return False
 
@@ -114,9 +115,9 @@ class Quiz(Helpers):
             return self.tell("english", text=own)
         for question in list(self.waiting.values()):
             if means and means.rstrip("s") == question.english.rstrip("s"):  # Saaras wrote छंव, and 105B still knew it was shade
-                return self.right(question, nearest(own, question.accepts) or own)
+                return self.right(question, nearest(own, question.accepts) or own, "105b")
         if turn == self.tries:  # otherwise they are already trying another word
-            self.tell("wrong", text=text, own=own, means=means)
+            self.tell("wrong", text=text, own=own, means=means, by="105b" if means and not on_our_list(self.language, own) else "")
 
     async def translate(self, own: str) -> tuple[str | None, bool]:
         """What the word means in English. The game never waits long for it."""
