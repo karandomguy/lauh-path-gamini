@@ -1,6 +1,6 @@
 // The game from the title to the ticket. Dadi tells three stories and slips in
 // English words. She makes up the last one on the way.
-import { openMic } from "../mic.js";
+import { openMic, voiceFinder } from "../mic.js";
 import { micTrouble, openLine } from "../talk.js";
 import { EXTRA, choices, fresh, leastHeard, pick, points, purest, ride, stop, wishes } from "./levels.js";
 import { boast, chat, danger, farewell, hud } from "./overlay.js";
@@ -104,8 +104,10 @@ async function start(byVoice, from = 0, route = ride(Object.keys(tales), memory.
     ways.forEach((b) => (b.disabled = true));
     $("talk").textContent = "Looking for your microphone. Say something…";
     try {
+      const isVoice = voiceFinder();
       mic = await openMic((piece, level) => {
         loud = level;
+        if (isVoice(level) && listening()) track.hears();
         if (listening()) game?.line?.hear(piece);
       });
     } catch (error) {
@@ -313,8 +315,11 @@ function offerTaps() {
 
 // ---------- answers ----------
 
+// In a silent room Saaras sometimes hears a “yes”. A single word is only yours if there was a voice as well.
+const nobody = (text) => track.spoke > -Infinity && track.now - track.spoke > 2.5 && !text.trim().includes(" ");
+
 function hear(news) {
-  if (!game) return;
+  if (!game || (news.type === "heard" && nobody(news.text))) return;
   if (news.type === "heard") game.heard = news;
   if (["right", "wrong", "english"].includes(news.type)) game.did.heard++;
   if (news.type === "right") return right(news);
@@ -534,7 +539,7 @@ function clocks() {
       open.voices = track.coaches.length > 1 ? [means, sound.load(`gone-${track.coaches.at(-1)}`)] : [means];
     }
     const second = Math.ceil(left * open.time);
-    if (left < 0.42 && second !== open.second) (open.second = second), sound.tick();
+    if (left < 0.42 && second >= 0 && second !== open.second) (open.second = second), sound.tick();
   }
 }
 

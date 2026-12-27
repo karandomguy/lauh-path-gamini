@@ -43,6 +43,13 @@ Research on memory points the same way. For new vocabulary, [recalling a word ag
 
 It is also for people who are only starting. Every word shows how it sounds in English letters, and Dadi's line is shown in English while she speaks. The first word waits until you get it, and you can pause at any time.
 
+## What the first player taught us
+
+On 27 December we gave the game to the builder's mother and did not help. At the first two stops she got 10 of 12 words. She lost “speed” and “winner”, both in the same way: she began the word in the last second, and the clock ran out while she was still speaking.
+
+- **“Winner” came back** in the story that Dadi made up for her last stop, and this time she had it: विजेता.
+- **The clock was wrong, so we changed it.** If you are still speaking when time runs out, the engine rocks on the edge and waits for your word, for up to three seconds.
+
 ## What is new here
 
 | | A word list or a quiz | Lauh Path Gamini |

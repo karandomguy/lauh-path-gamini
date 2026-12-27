@@ -33,7 +33,7 @@ async function open(sound) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: sound });
   const [track] = stream.getAudioTracks();
   const context = new AudioContext();
-  await context.audioWorklet.addModule("mic-worklet.js");
+  await context.audioWorklet.addModule(new URL("mic-worklet.js", import.meta.url));
   const resampler = new AudioWorkletNode(context, "sixteen-k");
   const mute = new GainNode(context, { gain: 0 }); // keeps the graph running without playing you back
   new MediaStreamAudioSourceNode(context, { mediaStream: stream }).connect(resampler).connect(mute).connect(context.destination);
@@ -59,6 +59,15 @@ async function open(sound) {
   });
   await context.resume();
   return mic;
+}
+
+// Tells your voice from the room. The room is the quietest it has been lately, and a voice is much louder.
+export function voiceFinder() {
+  let room = 1;
+  return (level) => {
+    room = Math.min(level, room * 1.03 + 0.0001);
+    return level > Math.max(0.01, room * 3);
+  };
 }
 
 const loudness = (samples) => Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length) / 32768;

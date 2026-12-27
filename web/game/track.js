@@ -8,6 +8,7 @@ const LEAD = 480; // how far behind the last word the train likes to run
 const CRUISE = 250; // its speed at that distance, in units a second
 const RUNWAY = 330; // it keeps this far from a crack until the clock starts
 const HANG = 0.8; // when time is up the engine hangs over the edge, because your last word is still on its way to us
+const PATIENCE = 3; // and if you are still saying it, the engine waits for you, but not for longer than this
 
 class Plank {
   constructor(now) {
@@ -34,6 +35,7 @@ export class Track {
     this.speed = 0;
     this.travelled = 0;
     this.cracks = []; // open cracks, the nearest first
+    this.spoke = -Infinity; // when we last heard your voice
     this.coaches = [...FAMILY];
     this.stretches = [{ from: 0, to: Infinity }]; // of bridge, between platforms
     this.station = null; // where the next platform begins, once it is in sight
@@ -53,10 +55,14 @@ export class Track {
   left({ since, time }) {
     return since === null || time === Infinity ? 1 : 1 - (this.now - since) / time;
   }
-  // From 0 to 1 while the engine hangs over the edge.
+  // How long the engine hangs over the edge. A word that you began in time is never too late.
+  hang({ since, time }) {
+    return Math.min(PATIENCE, Math.max(HANG, this.spoke + HANG - since - time));
+  }
+  // From 0 to 1 while the engine goes over the edge. If it has to wait there, it rocks.
   get tipping() {
-    const { crack } = this;
-    return crack && crack.since !== null ? Math.min(1, Math.max(0, (this.now - crack.since - crack.time) / HANG)) : 0;
+    const { crack } = this, late = crack && crack.since !== null ? (this.now - crack.since - crack.time) / HANG : 0;
+    return late > 1 ? 1 + 0.15 * Math.sin((late - 1) * 7) : Math.max(0, late);
   }
   get length() {
     return ENGINE + this.coaches.length * COACH;
@@ -104,6 +110,10 @@ export class Track {
     this.cracks.push(crack);
     this.cracks.sort((a, b) => a.plank.home - b.plank.home);
     return crack;
+  }
+  // You are speaking now.
+  hears() {
+    this.spoke = this.now;
   }
   start(crack, time) {
     Object.assign(crack, { since: this.now, time });
@@ -160,7 +170,7 @@ export class Track {
       limit = crack.plank.home - 6;
       // Fast at first, then slower and slower, to arrive exactly when the time is up.
       wanted = paused ? 0 : (2 * Math.max(0, limit - this.front)) / Math.max(seconds, 0.05);
-      if (seconds <= -HANG) {
+      if (seconds <= -this.hang(crack)) {
         Object.assign(crack.plank, { state: "lost", turned: this.now });
         this.cracks.shift();
         happened.push(this.lose({ crack }));

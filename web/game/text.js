@@ -11,7 +11,7 @@ const kept = () => {
 const HINDI = "hi-IN";
 
 async function load(code) {
-  const reply = await fetch(`api/${code}.json`);
+  const reply = await fetch(new URL(`../api/${code}.json`, import.meta.url));
   if (!reply.ok) throw new Error(`No language ${code}`);
   return reply.json();
 }

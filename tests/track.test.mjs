@@ -6,6 +6,7 @@ import { sounds, spelled, syllables } from "../web/game/sounds.js";
 import { STOPS, choices, fresh, pick, points, purest, ride, stop, wishes } from "../web/game/levels.js";
 import { evenly, timing } from "../web/game/timing.js";
 import { FAMILY, Track } from "../web/game/track.js";
+import { voiceFinder } from "../web/mic.js";
 
 const STEP = 1 / 60;
 const track = () => new Track((text) => text.length * 14);
@@ -30,6 +31,42 @@ test("it reaches the crack when the time is up, and hangs there before anyone is
   assert.ok(t.tipping > 0.8);
   const [lost] = run(t, 0.2);
   assert.deepEqual([lost.type, lost.who, t.coaches], ["lost", FAMILY.at(-1), FAMILY.slice(0, -1)]);
+});
+
+// The word is on the track with 8 seconds to say it, and you speak from one second to another.
+const speaking = (from, to) => {
+  const t = track();
+  say(t, "एक बार की बात है एक कौए को water चाहिए था");
+  t.start(t.break({ id: 0, piece: 0, at: 8, english: "water" }), 8);
+  return { t, until: (end) => run2(t, end, (now) => now >= from && now <= to && t.hears()) };
+};
+const run2 = (t, end, each) => {
+  const happened = [];
+  while (t.now < end) each(t.now), happened.push(...t.step(STEP));
+  return happened;
+};
+
+test("the clock waits while you are still speaking, and for the word to reach us", () => {
+  const { t, until } = speaking(7.6, 9.9);
+  assert.deepEqual(until(10.6), [], "she began in time, so nobody falls while she speaks");
+  assert.ok(t.tipping > 0.8 && t.tipping < 1.2, "the engine rocks on the edge");
+  t.mend({ id: 0, own: "पानी" });
+  assert.deepEqual([until(20), t.coaches], [[], FAMILY]);
+});
+
+test("but it does not wait for ever, or for words that came long before", () => {
+  const talker = speaking(7, 60), early = speaking(1, 6);
+  assert.deepEqual([talker.until(10.9).length, talker.until(11.2).length], [0, 1]);
+  assert.deepEqual([early.until(8.7).length, early.until(9).length], [0, 1]);
+});
+
+test("a voice is told from the noise of the room", () => {
+  for (const room of [0.0005, 0.004, 0.03]) {
+    const isVoice = voiceFinder(), hears = (level, pieces) => Array.from({ length: pieces }, (_, i) => isVoice(level * (0.9 + (i % 3) * 0.1)));
+    assert.ok(!hears(room, 30).slice(3).includes(true), `a room at ${room} is not a voice`);
+    assert.ok(!hears(room * 5 + 0.03, 15).includes(false), `a voice in a room at ${room}`);
+    assert.ok(!hears(room, 10).includes(true));
+  }
 });
 
 test("a word found alone turns gold, with a hint silver, and nobody is lost", () => {
