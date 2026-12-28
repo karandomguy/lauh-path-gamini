@@ -1,6 +1,6 @@
 # लौह पथ गामिनी (Lauh Path Gamini)
 
-**You always say it in English. Learn it in your own language.**
+**You speak your own language, right? So what was that word again?**
 
 *Sarvam Year-End Hackathon 2026 · Track: Learn a New Skill · The resolution: “This year I will speak my own language without borrowing.”*
 
