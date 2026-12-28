@@ -28,7 +28,7 @@ While you play on your own computer, `recordings/diary.jsonl` notes what was sai
 node --test tests/track.test.mjs
 ```
 
-They need no key. `tests/fake_sarvam.py` stands in for Sarvam and speaks the same messages.
+They need no key. `tests/fake_sarvam.py` stands in for Sarvam and speaks the same messages. GitHub runs them after every push (`.github/workflows/tests.yml`).
 
 ## Put it online
 
