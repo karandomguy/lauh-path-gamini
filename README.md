@@ -20,7 +20,7 @@ Can't talk aloud right now? **Play without talking** has the same stories with t
 
 ## What a ride gives you
 
-A ride takes about three minutes. Dadi tells two old stories, and then:
+A ride takes about three minutes. Dadi tells you two old stories and a new one, and nobody knows when the aliens come:
 
 | Aliens take the family | Dadi makes up a story for you | You hear yourself tell it | You challenge a friend |
 | --- | --- | --- | --- |

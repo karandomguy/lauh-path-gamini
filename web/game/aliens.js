@@ -1,4 +1,4 @@
-// Aliens! Before the last stop they take everybody but Dadi. They only understand English,
+// Aliens! In the middle of a story they take everybody but Dadi. They only understand English,
 // so every word you say in your own language breaks one of their beams.
 import { bubble } from "./overlay.js";
 import { INK, box, clamp, line, mix, oval } from "./pen.js";
@@ -22,9 +22,9 @@ export class Aliens {
   chat = null;
   gone = null; // when the ship began to leave
 
-  // `riders` are { who, id, english, own }
-  constructor(track, riders) {
-    this.track = track;
+  // `riders` are { who, id, english, own }. They come at this stop, before this line of the story.
+  constructor(track, riders, level, line) {
+    Object.assign(this, { track, level, line });
     this.began = track.now;
     this.opened = null;
     this.riders = riders.map((rider) => ({ ...rider, seat: null, lifted: null, freed: null, hit: false, taken: null }));
@@ -86,7 +86,7 @@ export class Aliens {
     const { track } = this;
     while (track.head - track.front < 640) {
       this.sleepers.push({ text: "\u00a0".repeat(9 + ((this.sleepers.length * 7) % 12)) });
-      track.words({ piece: 99, words: this.sleepers });
+      track.words({ piece: this.line - 0.5, words: this.sleepers });
     }
     for (const r of this.riders) {
       const person = world.people[r.who];
@@ -97,7 +97,7 @@ export class Aliens {
         world.land(r.who, x, y);
         onHit(r);
       }
-      if (r.lifted !== null && !r.hit) person.mood = this.left < 0.4 ? "cry" : "worry";
+      if (r.lifted !== null && !r.hit && !track.coaches.includes(r.who)) person.mood = this.left < 0.4 ? "cry" : "worry";
     }
   }
 
@@ -241,7 +241,7 @@ function cloud(c, x, y, words, size, pop) {
   c.restore();
 }
 
-function drawShip(c, { x, y, size, turn }, t, talking, left) {
+export function drawShip(c, { x, y, size, turn }, t, talking, left) {
   c.save();
   c.translate(x, y);
   c.rotate(turn);
@@ -268,5 +268,16 @@ function drawShip(c, { x, y, size, turn }, t, talking, left) {
     const on = Math.floor(t * (left < 0.4 ? 9 : 4)) % 7 === i + 3;
     oval(c, i * 40, 9 - Math.abs(i) * 2.6, 7.5, 7.5, on ? "#fffbe0" : i % 2 ? "#ffe08a" : "#ffc629", 2.6);
   }
+  c.restore();
+}
+
+// Long before that, a small ship sneaks past in the sky. Whoever looks up knows that something is coming.
+export function sneak(c, { w, h, narrow }, age, t) {
+  const k = age / 6;
+  if (k < 0 || k > 1) return;
+  const size = narrow ? 0.2 : 0.3, x = w * (1.08 - k * 1.16);
+  c.save();
+  c.lineCap = c.lineJoin = "round";
+  drawShip(c, { x, y: h * (narrow ? 0.2 : 0.21) + Math.sin(age * 2.2) * 9, size, turn: Math.sin(age * 2.2 + 1) * 0.08 }, t, false, 1);
   c.restore();
 }

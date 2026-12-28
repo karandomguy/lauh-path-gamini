@@ -5,7 +5,7 @@ import test from "node:test";
 import { sounds, spelled, syllables } from "../web/game/sounds.js";
 import { gotAt, read, total, write } from "../web/game/challenge.js";
 import { Yours } from "../web/game/yours.js";
-import { fourWords, STOPS, choices, fresh, paceFor, pick, points, purest, ride, sameRide, stop, wishes } from "../web/game/levels.js";
+import { between, fourWords, STOPS, choices, fresh, paceFor, pick, points, purest, ride, sameRide, stop, visit, wishes } from "../web/game/levels.js";
 import { evenly, timing } from "../web/game/timing.js";
 import { FAMILY, Track } from "../web/game/track.js";
 import { voiceFinder } from "../web/mic.js";
@@ -253,23 +253,30 @@ test("a link holds the whole ride, and a friend gets the same words", () => {
   }
 });
 
-test("the aliens take the same four words from you and from a friend", () => {
+test("the aliens come at the same moment for a friend, and take the same four words", () => {
   const accepts = Object.assign({}, ...Object.values(tales).map((tale) => tale.accepts));
-  for (let i = 0; i < 50; i++) {
-    const mine = played(), before = mine.words.filter((w) => w.stop < 2), four = fourWords(before.map((w) => w.english), before.filter((w) => w.saved).map((w) => w.english), accepts);
+  for (let i = 0; i < 60; i++) {
+    const mine = played(), level = 1 + (i % 2), line = 2 + (i % 5), before = mine.words.filter((w) => w.stop < level), four = fourWords(before.map((w) => w.english), before.filter((w) => w.saved).map((w) => w.english), accepts);
     assert.equal(new Set(four).size, 4);
-    assert.equal(four.filter((w) => !before.find((b) => b.english === w).saved).length >= 2, true, "two you missed come first");
-    const theirs = read(write({ ...mine, raid: { points: 321 } }, tales), tales), first = theirs.stops.slice(0, 2);
+    assert.ok(four.filter((w) => !before.find((b) => b.english === w).saved).length >= 2, "two you missed come first");
+    const theirs = read(write({ ...mine, raid: { level, line, points: 321 } }, tales), tales), first = theirs.stops.slice(0, level), quiet = read(write(mine, tales), tales);
+    assert.deepEqual([theirs.visit, theirs.byVoice, quiet.visit], [{ level, line }, true, null]);
     assert.deepEqual(fourWords(first.flatMap((s) => s.asked), first.flatMap((s) => gotAt(s, tales[s.tale].accepts)), accepts), four);
-    assert.equal(total(theirs) - total(read(write(mine, tales), tales)), 321);
-    assert.equal(total(theirs, 1), before.filter((w) => w.stop === 0).reduce((sum, w) => sum + w.points, 0), "they come after the second stop");
+    assert.deepEqual([1, 2, 3].map((n) => total(theirs, n) - total(quiet, n)), [0, level === 1 ? 321 : 0, 321], "they count for the stop where they came");
   }
-  assert.deepEqual(fourWords(["help", "aid", "a", "b", "c", "nothing"], ["help"], { help: ["मदद"], aid: ["सहायता", "मदद"], a: ["1"], b: ["2"], c: ["3"] }).length, 4, "never two with the same answer");
+  assert.equal(fourWords(["help", "aid", "a", "b", "c", "nothing"], ["help"], { help: ["मदद"], aid: ["सहायता", "मदद"], a: ["1"], b: ["2"], c: ["3"] }).length, 4, "never two with the same answer");
+});
+
+test("everybody meets the aliens early in the second story, and after that nobody knows when", () => {
+  assert.deepEqual(visit(false), { level: 1, line: 2 });
+  const when = Array.from({ length: 400 }, () => [visit(true).level, between(7)].join());
+  assert.deepEqual([...new Set(when)].sort(), [1, 2].flatMap((level) => [2, 3, 4, 5, 6].map((line) => `${level},${line}`)), "never before the third line, and never after the last one");
+  assert.equal(between(3), null, "too short to be interrupted");
 });
 
 test("a link that somebody changed is no challenge", () => {
   const link = write(played(), tales), bits = link.split(".");
-  const bad = [null, "", "v", "x" + link.slice(1), bits.slice(0, -1).join("."), link + ".crow.1.1.1.crow.1.1.1", link.replace("crow", "constructor"), link.replace("crow", "cow"), ["v", "crow", "0", "0", "1"].join("."), ["v", "crow", "1", "1", "zzzzz"].join("."), ["v", "crow", "1", "-1", "5"].join("."), ["v", "n3", "abc", "1", "5"].join(".")];
+  const bad = [null, "", "v", "x" + link.slice(1), bits.slice(0, -1).join("."), link + ".crow.1.1.1.crow.1.1.1", link.replace("crow", "constructor"), link.replace("crow", "cow"), link.replace("v.", "v3."), link.replace("v.", "v30."), link.replace("v.", "v11."), ["v", "crow", "0", "0", "1"].join("."), ["v", "crow", "1", "1", "zzzzz"].join("."), ["v", "crow", "1", "-1", "5"].join("."), ["v", "n3", "abc", "1", "5"].join(".")];
   for (const text of bad) assert.equal(read(text, tales), null, String(text));
   const { route, words } = played();
   assert.equal(write({ byVoice: true, route: [fresh({ ...dreamt, pass: "" }, 0)], words }, tales), null, "a story that cannot travel");

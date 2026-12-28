@@ -178,6 +178,20 @@ def test_the_aliens_want_four_words_in_any_order_even_in_one_breath():
     assert raid(FOUR, (0, "जंगल पानी", True), (1, "राजा", False)) == owns
 
 
+def test_dadi_goes_on_with_her_story_when_the_aliens_are_gone():
+    async def run() -> list[tuple]:
+        quiz = Quiz(TALES["lion"], FakeClient())
+        quiz.aliens({5: "forest", 6: "water"})
+        quiz.hear(Heard(False, 0, [Word("जंगल")]))
+        quiz.lost(6)
+        quiz.ask(7, "forest")
+        for final, piece, text in [(True, 0, "जंगल"), (False, 1, "वन"), (True, 1, "वन")]:
+            quiz.hear(Heard(final, piece, [Word(text)]))
+        return [(n["id"], n["own"]) for n in (quiz.events.get_nowait() for _ in range(quiz.events.qsize())) if n["type"] == "right"]
+
+    assert asyncio.run(run()) == [(5, "जंगल"), (7, "वन")], "a word for the aliens is no answer to Dadi"
+
+
 def test_a_wrong_word_in_a_hurry_is_told_apart_from_the_right_ones():
     client = FakeClient(same={"idea": "सूझबूझ"}, means={"मटका": "earthen pot"})
     assert raid(FOUR, (0, "जंगल मटका पानी", True), client=client) == [("right", "जंगल"), ("right", "पानी"), ("wrong", "मटका")]

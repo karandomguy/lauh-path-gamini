@@ -28,7 +28,7 @@ async def tale(browser: WebSocket, id: str, language: str = "hi-IN", words: str 
     """One of Dadi's stories. We listen for the player's own words, and only while one is wanted.
 
     We keep no new stories. The browser has its own, so it tells us which words to expect, and then the lines.
-    `also` are words from the story before, because the aliens may ask for them again."""
+    `also` are words from the stories before, because the aliens may ask for them in the middle of this one."""
     known = every_word(language) if language in languages() else {}
     if id == "new":
         story = retell(language, [f"{{{known[w][0]}|{w}}}" for w in words.split(",")[:8] if w in known]) if known else None
@@ -38,7 +38,7 @@ async def tale(browser: WebSocket, id: str, language: str = "hi-IN", words: str 
         return await browser.close(4404)
     client = sarvam_or_none()
     quiz = Quiz(story, client, language)
-    listed = [*story.accepts.values(), *(known[w] for w in also.split(",")[:8] if w in known and w not in story.accepts)]
+    listed = [*story.accepts.values(), *(known[w] for w in also.split(",")[:16] if w in known and w not in story.accepts)]
     best_first = [own for rank in range(12) for accepts in listed for own in accepts[rank : rank + 1]]
 
     async def note(message: dict, ear: Listener) -> None:

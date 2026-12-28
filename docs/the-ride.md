@@ -8,8 +8,8 @@ What happens from the first platform to the ticket, and why the rules are the wa
 | --- | --- | --- | --- | --- |
 | 1 | An old story, first The Thirsty Crow | 5 | 10 seconds | The very first word waits until you get it |
 | 2 | An old story, first The Lion and the Mouse | 7 | 8 seconds | Double points for pure Hindi |
-| | Aliens! | 4 at once | 18 to 11 seconds for all | Any order, and only your own language breaks their beams |
 | 3 | A story made for you on the way | 3 to 7 | 7 to 5 seconds | Words you missed, and words you have not met |
+| ? | Nothing. Aliens! | 4 at once | 18 to 11 seconds for all | Any order, and only your own language breaks their beams |
 
 There is a word to win back in almost every line. On your next ride Dadi tells the old stories you have heard least. If she cannot think of a new one within ten seconds, she tells another old one, so the train always gets home.
 
@@ -25,15 +25,17 @@ You can play in हिंदी, বাংলা, मराठी, ગુજર�
 
 ![A ship in the evening sky holds three people in its beams, with the words hard work, hunter and teeth. Mummy floats back to the train, and the aliens ask: What is khaali?](aliens.jpg)
 
-After the second stop, a ship takes everybody but Dadi. She has to stay, because someone must tell the last story. Four words from this ride hang in the air at once, and you may say them in any order.
+Somewhere in the middle of a story, a ship takes everybody but Dadi. She has to stay, because someone must tell the rest. Four words from the stories before hang in the air at once, and you may say them in any order. When it is over, Dadi asks “Now, where was I?” and goes on.
+
+- **You never know when.** On your first ride they come early in the second story, so that everybody meets them. After that it can be the second story or the last one, between any two lines. If you look up during the first story, you may see a small ship sneak past.
 
 - **They only understand English.** Every word in your own language breaks one beam, and that person floats back to the train. “What is khaali?!” the aliens ask.
 - **There is no clock to watch.** The bubbles are pulled closer and closer to the ship. You have 18 seconds, 14 when you know 20 words, and 11 when you know 45.
 - **It is a second chance.** Whoever fell off earlier is up there too, so you can win them back.
 - **It cannot end your ride.** If you save fewer than two people, the aliens send some back, because nobody can stand Sharma ji for long.
-- **The last story has a goal.** If somebody is still missing and nobody falls off now, the whole family comes home.
+- **You can still bring everyone home.** If nobody falls off in the last story, the whole family comes back, even the ones the aliens took.
 
-Two of the four are words you missed, if there are any. In a challenge, your friend gets the same four.
+Two of the four are words you missed, if there are any. In a challenge, they come for your friend at the same moment and with the same four.
 
 ## The last story is made for you
 

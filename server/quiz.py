@@ -54,6 +54,10 @@ class Quiz(Helpers):
     def ask(self, id: int, english: str) -> None:
         if english not in self.tale.accepts:
             return
+        if self.rescued is not None:  # the aliens are gone, and Dadi goes on. What you said to them is no answer now
+            for piece, said in self.pieces.items():
+                self.used[piece] = self.used.get(piece, 0) + len(said)
+            self.pieces, self.rescued = {}, None
         if not self.waiting:
             self.pieces = {}
         self.waiting[id] = Question(id, english, self.tale.accepts[english], self.tale.spoken(self.tale.line_of(english), {english}))

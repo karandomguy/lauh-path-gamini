@@ -29,7 +29,7 @@ Your answers are judged by our own lists and Prism, as in the other stories. You
 
 ## How does a ride fit into a link?
 
-`?lang=hi&beat=v.crow.1b.f.go.lion.3j.2n.rs.n0.….f.b4` is a whole ride. For each stop it has the story, the words that Dadi said in English, the ones you got and your points. Each word is one bit, so a stop takes about ten letters (`web/game/challenge.js`).
+`?lang=hi&beat=v13.crow.1b.f.go.lion.3j.2n.rs.n0.….f.b4` is a whole ride, played by voice, with the aliens in the second story before its fourth line. For each stop it has the story, the words that Dadi said in English, the ones you got and your points. Each word is one bit, so a stop takes about ten letters (`web/game/challenge.js`).
 
 A new story is not in our files, and we keep none. So it travels in the link too, packed into about 290 letters. The packer knows our words and old stories, and only writes down what is different. The server signs it, because Bulbul reads out whatever is in there, and Dadi should read nobody's stories but her own. When your friend plays, the server checks the signature, has the story spoken again and forgets it (`server/story.py`).
 

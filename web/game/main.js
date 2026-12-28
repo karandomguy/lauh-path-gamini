@@ -2,9 +2,9 @@
 // English words. She makes up the last one on the way.
 import { openMic, voiceFinder } from "../mic.js";
 import { micTrouble, openLine } from "../talk.js";
-import { Aliens } from "./aliens.js";
+import { Aliens, sneak } from "./aliens.js";
 import { gotAt, read, send, total, write } from "./challenge.js";
-import { EXTRA, RAID, choices, fourWords, fresh, leastHeard, paceFor, pick, points, purest, ride, sameRide, stop, wishes } from "./levels.js";
+import { EXTRA, RAID, between, choices, fourWords, fresh, leastHeard, paceFor, pick, points, purest, ride, sameRide, stop, visit, wishes } from "./levels.js";
 import { hush, strip, tellAsYou } from "./clip.js";
 import { boast, chat, danger, farewell, hud } from "./overlay.js";
 import { clamp, mix } from "./pen.js";
@@ -133,7 +133,8 @@ async function start(byVoice, from = 0, route = newRide()) {
   document.body.classList.toggle("tapping", !byVoice);
   $("ear").classList.toggle("deaf", !byVoice);
   reset(route[from - 1]);
-  const mine = (game = { byVoice, mic, yours: byVoice ? new Yours() : null, line: null, taps: !byVoice, route, from, level: from, told: 0, letters: [], score: 0, words: [], raid: null, asked: 0, openAt: 0, said: null, over: false, praise: [], meaning: [], calls: 0, did: { lines: 0, heard: 0, let: 0, explained: 0 } });
+  const mine = (game = { byVoice, mic, yours: byVoice ? new Yours() : null, line: null, taps: !byVoice, route, from, level: from, told: 0, letters: [], score: 0, words: [], raid: null, sneak: Infinity, asked: 0, openAt: 0, said: null, over: false, praise: [], meaning: [], calls: 0, did: { lines: 0, heard: 0, let: 0, explained: 0 } });
+  mine.visit = rival ? rival.visit : route.length === 3 && !from ? visit(memory.get("aliens", false)) : null;
   for (let i = 1; i <= 5; i++) sound.load(`praise-${i}`).then((voice) => voice && mine.praise.push(voice));
   sound.load("pure").then((voice) => (mine.pure = voice));
   try {
@@ -204,7 +205,7 @@ async function tale(mine, level) {
     task: `${text.called.dadi} will slip in ${asked.reduce((a, b) => a + b)} English words. You get ${level.seconds} seconds for each.`,
   });
   sound.load(`title-${story.id}`).then((voice) => scene === "card" && say(voice));
-  const path = `/ws/tale?${new URLSearchParams({ id: story.id, language: code, words: isNew ? Object.keys(story.accepts) : "", also: mine.level === 1 ? askedAt(0) : "" })}`;
+  const path = `/ws/tale?${new URLSearchParams({ id: story.id, language: code, words: isNew ? Object.keys(story.accepts) : "", also: mine.visit?.level === mine.level ? soFar(mine.level).asked : "" })}`;
   const opening = game.byVoice ? connect(path, hear, isNew && { type: "story", lines: story.says }) : null; // the server has not kept a new story
   await wait(rule || isNew ? 5 : 3.6);
   await Promise.race([voices[0], wait(5)]);
@@ -214,7 +215,10 @@ async function tale(mine, level) {
   sound.whistle();
   if (track.station !== null) track.depart();
 
+  const comes = mine.visit?.level === mine.level ? (mine.visit.line ??= between(lines.length)) : null;
   for (const [i, line] of lines.entries()) {
+    if (i === comes) await aliens(mine, i);
+    if (i === 3 && !mine.level && mine.visit) mine.sneak = track.now;
     const cracks = await tell(mine, line, i, voices[i], level);
     if (cracks.length) await answers(mine, cracks, level);
     if (game.over) return;
@@ -222,7 +226,6 @@ async function tale(mine, level) {
   }
   const next = mine.route[mine.level + 1];
   if (next?.dream) mine.idea = idea(next); // while the train rolls in
-  if (mine.level === 1 && next) await aliens(mine);
   hangUp(mine);
   if (mine.level === mine.route.length - 1) mine.clip = asYou(mine); // ready by the time you see the ticket
   if (!isNew) memory.set("told", { ...memory.get("told", {}), [level.tale]: (memory.get("told", {})[level.tale] ?? 0) + 1 });
@@ -460,19 +463,23 @@ function over({ crack: missed }) {
 
 // ---------- the aliens ----------
 
-const askedAt = (stop) => game.words.filter((w) => w.stop === stop).map((w) => w.english);
+// The words from the stops before this one, and which of them you got. In a challenge we go by what your friend did.
+function soFar(level) {
+  const all = game.words.filter((w) => w.stop < level), stops = rival?.stops.slice(0, level) ?? [];
+  if (!rival) return { asked: all.map((w) => w.english), saved: all.filter((w) => w.saved).map((w) => w.english) };
+  return { asked: stops.flatMap((s) => s.asked), saved: stops.flatMap((s) => gotAt(s, tales[s.tale].accepts)) };
+}
 
-// Between the second stop and the last one, everybody but Dadi is taken. All four words are open at once.
-async function aliens(mine) {
-  const stops = [0, 1], asked = stops.flatMap((n) => rival?.stops[n]?.asked ?? askedAt(n));
-  const saved = rival ? stops.flatMap((n) => gotAt(rival.stops[n], tales[rival.stops[n].tale].accepts)) : mine.words.filter((w) => w.saved).map((w) => w.english);
-  const four = fourWords(asked, saved, every);
+// In the middle of a story everybody but Dadi is taken. All four words are open at once.
+async function aliens(mine, line) {
+  const { asked, saved } = soFar(mine.level), four = fourWords(asked, saved, every);
   if (four.length < 4 || (mine.byVoice && !server.aliens)) return;
   ear.turn(null), banner(), offer([]);
   scene = "raid";
   mine.said = null;
-  const ship = (mine.raid = new Aliens(track, FAMILY.slice(1).map((who, i) => ({ who, id: mine.asked++, english: four[i], own: every[four[i]] }))));
+  const ship = (mine.raid = new Aliens(track, FAMILY.slice(1).map((who, i) => ({ who, id: mine.asked++, english: four[i], own: every[four[i]] })), mine.level, line));
   ship.asked = asked;
+  memory.set("aliens", true);
   sound.ship();
   speaks("dadi", "What is THAT?!", 1.6);
   await wait(1.5);
@@ -506,7 +513,10 @@ async function aliens(mine) {
   await wait(taken.length ? 0.9 : 0.5);
   stay(mine);
   banner();
-  mine.lostHere = 1; // whoever is missing now comes back at the next stop at the earliest
+  scene = "tell";
+  speaks("dadi", "Now, where was I?", 1.8);
+  await wait(1.5);
+  stay(mine);
 }
 
 // Time is up. You see the words, and the ship takes the others along. But nobody can stand Sharma ji for long.
@@ -776,6 +786,7 @@ function frame(now) {
 
   world.draw(track, t, stations);
   if (scene === "raid") game.raid.draw(world.c, world, t);
+  else if (game) sneak(world.c, world, track.now - game.sneak, t);
   chat(world.c, world, track);
   if (scene === "title") {
     drawPictures(pictures, t, solvedAt === null ? null : t - solvedAt);

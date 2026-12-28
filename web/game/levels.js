@@ -73,6 +73,11 @@ export function fourWords(asked, saved, accepts) {
   return four;
 }
 
+// When the aliens come: in the middle of the second or the third story, between two lines. The first time it is early in the
+// second one, because everybody should meet them.
+export const visit = (known, random = Math.random) => ({ level: known && random() < 0.5 ? 2 : 1, line: known ? null : 2 });
+export const between = (lines, random = Math.random) => (lines < 4 ? null : 2 + Math.floor(random() * (lines - 2)));
+
 // What a new story is made from: the last words you missed, and words you have not met. If you know them all, any will do.
 export function wishes(missed, met, every, random = Math.random) {
   const others = shuffled(Object.keys(every).filter((w) => !missed.includes(w)), random), unmet = others.filter((w) => !met.has(w));
