@@ -94,8 +94,7 @@ function home(problem = "") {
   scene = "title";
   $("title").hidden = false;
   trouble(problem);
-  itGrows();
-  if (rival) speaks("dadi", "Show them!", 5);
+  if (rival) dare(), speaks("dadi", "Show them!", 5);
 }
 
 // ---------- one game ----------
@@ -665,16 +664,12 @@ function frame(now) {
 
 // ---------- the title ----------
 
-function itGrows() {
-  if (rival) {
-    // Instead of the languages, the score to beat. The link has the language already.
-    document.body.classList.add("challenged");
-    $("rival").hidden = false;
-    $("rival").replaceChildren(make("b", "", String(total(rival))), make("span", "", "Can you beat your friend?", make("small", "", `Same stories, same words. They played ${rival.byVoice ? "by voice" : "with taps"}.`)));
-    return $("grows").replaceChildren(Object.assign(make("a", "", "Or play your own ride"), { href: `?lang=${code.slice(0, 2)}` }));
-  }
-  const known = all.filter((w) => met.has(w)).length, first = known ? `You know ${known} of ${all.length} words.` : "It grows with you.";
-  $("grows").replaceChildren(make("b", "", first), dreams() ? ` Every ride ends with a new story, made from the words you miss.` : " The words you miss come back when you play again.");
+// A friend sent this ride. Instead of the languages, the score to beat: the link has the language already.
+function dare() {
+  document.body.classList.add("challenged");
+  $("rival").hidden = $("own").hidden = false;
+  $("own").href = `?lang=${code.slice(0, 2)}`;
+  $("rival").replaceChildren(make("b", "", String(total(rival))), make("span", "", "Can you beat your friend?", make("small", "", `Same stories, same words. They played ${rival.byVoice ? "by voice" : "with taps"}.`)));
 }
 
 // The words on the title board, and the languages to choose from
@@ -750,5 +745,5 @@ requestAnimationFrame(frame);
 if (far && !(await fetch(`${far}/hello`).then((reply) => reply.json(), () => null))?.open) {
   document.body.classList.add("taps");
   if (rival?.stops.some((s) => s.tale)) rival.stops = rival.stops.filter((s) => s.tale); // only our server can tell the new one
-  itGrows();
+  if (rival) dare();
 }
