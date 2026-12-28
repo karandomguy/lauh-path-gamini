@@ -9,6 +9,7 @@ A train does not wait, so they have to be quick. We measured them from 25 to 28 
 | | Asked | Usual time | Result |
 | --- | --- | --- | --- |
 | **Prism**, during real games | 62 times | 0.15 seconds | A listed word needs no question at all, and counts while you are still saying it |
+| **Saaras**, for the aliens: four words within three seconds, in eight languages, spoken by Bulbul | 32 words | Within 0.4 seconds of the word | 32 of 32 heard right, with 0.15 seconds between them |
 | **105B**, on a test of wrong answers | 57 times | 0.14 seconds | 43 of 43 real words in 10 languages explained correctly |
 | **Prism**, looking for English in disguise | 69 stories, 30 words in each | 0.14 seconds for a whole story | It found 37 of the 40 such words we had marked, and four that we had missed. One false alarm in 2,049 other words |
 | **Gemma 4 and Prism**, writing and choosing a new story | 20 times | 1.5 seconds | 20 of 20 gave a story, and 19 of them had new words |

@@ -10,6 +10,8 @@ Hindi has about 390 answers for 84 words, and each other language has about 300 
 
 If your word is not on the list, Prism is asked. If Prism says no, 105B says what the word means. When Saaras writes छंव for छाँव, 105B can still tell that you meant “shade”, and it counts. The game never waits more than 1.5 seconds for that. If you repeat Dadi's English word, or say गार्डन, you are told that it is English (`server/quiz.py`).
 
+When the aliens come, four words are open at once, and people say them in one breath. So nothing that Saaras writes is used up by a right answer: every new bit of text is checked against all the words still in the air. The ones you already got are taken out before anything is called wrong.
+
 The microphone only sends sound while a word is waiting. If the connection breaks in the middle of a story, the game goes on with taps.
 
 ## Where does a new story come from?

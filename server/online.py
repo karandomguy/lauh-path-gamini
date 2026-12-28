@@ -121,8 +121,9 @@ app.add_middleware(CORSMiddleware, allow_origins=[HOME])
 
 @app.get("/hello")
 def hello() -> dict:
-    """Our page asks this first. It wakes the server up, and tells the page if voice is open today."""
-    return {"open": not shares.spent()}
+    """Our page asks this first. It wakes the server up, and tells the page if voice is open today.
+    `aliens` says that this server can hear four words at once, because the page may be newer than the server."""
+    return {"open": not shares.spent(), "aliens": True}
 
 
 @app.get("/")

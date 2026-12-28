@@ -8,11 +8,12 @@ What happens from the first platform to the ticket, and why the rules are the wa
 | --- | --- | --- | --- | --- |
 | 1 | An old story, first The Thirsty Crow | 5 | 10 seconds | The very first word waits until you get it |
 | 2 | An old story, first The Lion and the Mouse | 7 | 8 seconds | Double points for pure Hindi |
+| | Aliens! | 4 at once | 18 to 11 seconds for all | Any order, and only your own language breaks their beams |
 | 3 | A story made for you on the way | 3 to 7 | 7 to 5 seconds | Words you missed, and words you have not met |
 
 There is a word to win back in almost every line. On your next ride Dadi tells the old stories you have heard least. If she cannot think of a new one within ten seconds, she tells another old one, so the train always gets home.
 
-If you are late, someone from the family leaves by parachute. If nobody falls off before a stop, someone who did comes back.
+If you are late, someone from the family leaves by parachute. If nobody falls off before a stop, someone who did comes back. At the last stop, everybody does.
 
 You can play in हिंदी, বাংলা, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, தமிழ், తెలుగు, ಕನ್ನಡ and മലയാളം. There are new stories without end in all of them. Hindi also has five old ones, and the other nine have three so far, each with its own grandmother, from Thakuma to Muthashi.
 
@@ -20,13 +21,27 @@ You can play in हिंदी, বাংলা, मराठी, ગુજર�
 | --- | --- | --- |
 | ![The title shows the game in three pictures, and the second one can be played](title.jpg) | ![Sharma ji floats down under a parachute](lost.jpg) | ![Fireworks, and a ticket with the words you met, here in Tamil](home.jpg) |
 
+## The aliens
+
+![A ship in the evening sky holds three people in its beams, with the words hard work, hunter and teeth. Mummy floats back to the train, and the aliens ask: What is khaali?](aliens.jpg)
+
+After the second stop, a ship takes everybody but Dadi. She has to stay, because someone must tell the last story. Four words from this ride hang in the air at once, and you may say them in any order.
+
+- **They only understand English.** Every word in your own language breaks one beam, and that person floats back to the train. “What is khaali?!” the aliens ask.
+- **There is no clock to watch.** The bubbles are pulled closer and closer to the ship. You have 18 seconds, 14 when you know 20 words, and 11 when you know 45.
+- **It is a second chance.** Whoever fell off earlier is up there too, so you can win them back.
+- **It cannot end your ride.** If you save fewer than two people, the aliens send some back, because nobody can stand Sharma ji for long.
+- **The last story has a goal.** If somebody is still missing and nobody falls off now, the whole family comes home.
+
+Two of the four are words you missed, if there are any. In a challenge, your friend gets the same four.
+
 ## The last story is made for you
 
 | Dadi makes it up on the way | From words you missed and new ones | And you see what you won back |
 | --- | --- | --- |
 | ![The last stop, at sunset. A card says: made for you just now, The Stubborn Cloud. You missed friends and idea. New: never, song and rain](new-story.jpg) | ![Dadi says never in the new story, and the track breaks](new-word.jpg) | ![The ticket says: you got both words you missed before, and 3 new ones. You know 15 of 84 words in Hindi](progress.jpg) |
 
-A ride takes about two and a half minutes. Dadi tells two of her old stories. While the train rolls into the last stop, she makes up the third one from the words you have just missed. She can do it in all ten languages:
+A ride takes about three minutes. Dadi tells two of her old stories. While the train rolls into the last stop, she makes up the third one from the words you have just missed. She can do it in all ten languages:
 
 - **What you miss comes back**, a minute later and in a new sentence. So you learn the word and not the line.
 - **New words join in.** Every story also reaches for words you have not met. There are 81 to 84 in each language, 824 in all.
@@ -50,6 +65,6 @@ It is your voice, so we are careful with it. The first screen says what happens 
 | --- | --- |
 | ![The title board says: 2100, can you beat your friend? Same stories, same words](challenge.jpg) | ![The ticket shows both scores, and for each word who had it and who did not](duel.jpg) |
 
-After a ride, **Challenge a friend** makes a link that you can send in any chat. Your friend gets the same two old stories with the same words in English, and then the very story that Dadi made up for you. The score to beat stays on the screen, every platform tells them who is ahead, and the ticket compares you word by word. If they win, one button sends their ride back to you.
+After a ride, **Challenge a friend** makes a link that you can send in any chat. Your friend gets the same two old stories with the same words in English, the same four words from the aliens, and then the very story that Dadi made up for you. The score to beat stays on the screen, every platform tells them who is ahead, and the ticket compares you word by word. If they win, one button sends their ride back to you.
 
 There is no account and no database. [The link itself holds the ride](how-it-works.md#how-does-a-ride-fit-into-a-link).

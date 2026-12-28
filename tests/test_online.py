@@ -50,7 +50,7 @@ def test_only_our_page_may_talk(visitor):
 
 def test_our_page_can_ask_if_voice_is_open(visitor):
     reply = visitor.get("/hello", headers=FROM_US)
-    assert reply.json() == {"open": True} and reply.headers["access-control-allow-origin"] == FROM_US["origin"]
+    assert reply.json() == {"open": True, "aliens": True} and reply.headers["access-control-allow-origin"] == FROM_US["origin"]
     assert "access-control-allow-origin" not in visitor.get("/hello", headers={"origin": "https://example.com"}).headers
 
 
@@ -70,11 +70,11 @@ def test_each_address_gets_its_share(visitor):
 
 def test_a_day_ends_and_another_begins(visitor, monkeypatch):
     play(visitor, 31), play(visitor, 31, "2.2.2.2")
-    assert visitor.get("/hello").json() == {"open": False}
+    assert visitor.get("/hello").json() == {"open": False, "aliens": True}
     assert "Today's voice time" in play(visitor, 1, "3.3.3.3")["message"]
     now = online.time.time()
     monkeypatch.setattr(online.time, "time", lambda: now + online.DAY)
-    assert visitor.get("/hello").json() == {"open": True} and play(visitor, 1)["type"] == "ready"
+    assert visitor.get("/hello").json() == {"open": True, "aliens": True} and play(visitor, 1)["type"] == "ready"
 
 
 def test_each_address_gets_a_few_new_stories_a_day(visitor, monkeypatch):

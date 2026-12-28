@@ -195,9 +195,11 @@ async function tale(mine, level) {
   scene = "card";
   ear.turn(null);
   const asked = lines.map(({ words }) => words.filter((w) => w.english).length), rule = Math.max(...asked) > 1 ? "Now two words can come at once!" : level.rule;
+  const rules = level.theirs ? [["Same", "The story your friend got"]] : isNew ? whatIsIn(story) : rule ? [["New", rule]] : [];
+  if (lastStop(mine) && missing().length) rules.push(["Bring back", `${names(missing())}, if nobody falls off now`]);
   showCard({
     name: isNew && !level.theirs ? "Made for you just now" : whichStop(mine), title: story.title, english: story.english,
-    rules: level.theirs ? [["Same", "The story your friend got"]] : isNew ? whatIsIn(story) : rule ? [["New", rule]] : [],
+    rules,
     thanks: isNew && ["Written by ", make("b", "", "Gemma 4"), ", checked by ", make("b", "", "Sarvam Prism"), ", told by ", make("b", "", "Bulbul")],
     task: `${text.called.dadi} will slip in ${asked.reduce((a, b) => a + b)} English words. You get ${level.seconds} seconds for each.`,
   });
@@ -226,6 +228,10 @@ async function tale(mine, level) {
   if (!isNew) memory.set("told", { ...memory.get("told", {}), [level.tale]: (memory.get("told", {})[level.tale] ?? 0) + 1 });
   await pullIn(mine, stationOf(level));
 }
+
+const lastStop = ({ level, route }) => level === route.length - 1;
+const missing = () => FAMILY.filter((who) => !track.coaches.includes(who));
+const names = (some) => some.map((who) => text.called[who]).join(", ").replace(/, ([^,]+)$/, " and $1");
 
 const whichStop = ({ level, route }) => (route.length > 1 ? `Stop ${level + 1} of ${route.length}` : "One more story");
 
@@ -461,7 +467,7 @@ async function aliens(mine) {
   const stops = [0, 1], asked = stops.flatMap((n) => rival?.stops[n]?.asked ?? askedAt(n));
   const saved = rival ? stops.flatMap((n) => gotAt(rival.stops[n], tales[rival.stops[n].tale].accepts)) : mine.words.filter((w) => w.saved).map((w) => w.english);
   const four = fourWords(asked, saved, every);
-  if (four.length < 4) return;
+  if (four.length < 4 || (mine.byVoice && !server.aliens)) return;
   ear.turn(null), banner(), offer([]);
   scene = "raid";
   mine.said = null;
@@ -512,9 +518,8 @@ async function tookSome(ship, taken) {
   await wait(2.1);
   const back = [...taken].reverse().slice(0, Math.max(0, 2 - (track.coaches.length + world.landing.length - 1)));
   if (!back.length) return;
-  const names = back.map(({ who }) => text.called[who]).join(" and ");
   ship.says("Too much talking! Take back!", 1.8);
-  banner("", `The aliens can't stand ${names}. Back you go!`);
+  banner("", `The aliens can't stand ${names(back.map(({ who }) => who))}. Back you go!`);
   const { x, y } = ship.ship(world);
   back.forEach(({ who }, i) => world.land(who, x - i * 60, y + 30));
   sound.gold();
@@ -580,12 +585,12 @@ async function pullIn(mine, [name, english]) {
   stay(mine);
   sound.bell(2);
   if (!game.lostHere) {
-    // Nobody fell off in this level, so the last one who did may come back.
-    const who = FAMILY.find((one) => !track.coaches.includes(one));
+    // Nobody fell off in this level, so one of the missing may come back. At the last stop all of them do.
+    const back = missing().slice(0, lastStop(mine) ? FAMILY.length : 1), [who] = back;
     if (who) {
-      banner(`${text.noneFell} ${text.back[who]}`, `Nobody fell off, so ${text.called[who]} is back!`);
-      world.land(who);
-      await until(() => track.coaches.includes(who));
+      back.length > 1 ? banner(text.noneFell, `Nobody fell off, so ${names(back)} are back!`) : banner(`${text.noneFell} ${text.back[who]}`, `Nobody fell off, so ${text.called[who]} is back!`);
+      back.forEach((one) => world.land(one));
+      await until(() => !world.landing.length);
       sound.gold();
     } else banner(text.noneFell, `Nobody fell off!${lead()}`);
     cheerUntil = track.now + 1.8;
@@ -867,7 +872,8 @@ requestAnimationFrame(frame);
 
 // On our public page the server is somewhere else, and it sleeps while nobody plays. Asking now wakes it up,
 // so it is ready by the time you talk. If it cannot listen today, the page is about tapping.
-if (far && !(await fetch(`${far}/hello`).then((reply) => reply.json(), () => null))?.open) {
+const server = far ? await fetch(`${far}/hello`).then((reply) => reply.json()).catch(() => ({ open: false })) : { open: true, aliens: true };
+if (!server.open) {
   document.body.classList.add("taps");
   if (rival?.stops.some((s) => s.tale)) rival.stops = rival.stops.filter((s) => s.tale); // only our server can tell the new one
   if (rival) dare();
