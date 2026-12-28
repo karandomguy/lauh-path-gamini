@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { sounds, spelled, syllables } from "../web/game/sounds.js";
 import { read, total, unpack, write } from "../web/game/challenge.js";
+import { Yours } from "../web/game/yours.js";
 import { STOPS, choices, fresh, paceFor, pick, points, purest, ride, sameRide, stop, wishes } from "../web/game/levels.js";
 import { evenly, timing } from "../web/game/timing.js";
 import { FAMILY, Track } from "../web/game/track.js";
@@ -258,4 +259,42 @@ test("a link that somebody changed is no challenge", () => {
   for (const text of bad) assert.equal(read(text, tales), null, String(text));
   const { route, words } = played();
   assert.equal(write({ byVoice: true, route: [fresh({ ...dreamt, pass: "" }, 0)], words }, tales), null, "a story that cannot travel");
+});
+
+// ---------- your own voice ----------
+
+// A word as the microphone hears it: silence, some sound, silence
+const says = (yours, tenths, loud, alone = true) => {
+  const pieces = [0, 0, ...Array(tenths).fill(loud), 0, 0];
+  for (const x of pieces) yours.hear(new Int16Array(1600).fill(x).buffer, x > 0, alone);
+};
+const samples = (file) => new Int16Array(file.slice(44));
+
+test("your words are cut out of the silence and put in a row", () => {
+  const yours = new Yours();
+  for (let i = 1; i <= 6; i++) says(yours, 6, i * 100), yours.keep();
+  const file = yours.recording(), sound = samples(file), text = (at) => String.fromCharCode(...new Uint8Array(file, at, 4));
+  assert.deepEqual([text(0), text(8), new DataView(file).getUint32(24, true), new DataView(file).getUint32(40, true)], ["RIFF", "WAVE", 16000, sound.length * 2]);
+  assert.equal(sound.length, 6 * (8 * 1600 + 2400), "each word with a little room around it, and a pause");
+  assert.deepEqual([...new Set(sound)], [0, 100, 200, 300, 400, 500, 600]);
+});
+
+test("only the word that was right counts, and only if there is enough of your voice", () => {
+  const yours = new Yours();
+  says(yours, 5, 111), says(yours, 6, 222), yours.keep();
+  assert.equal(yours.recording(), null, "one word is too little");
+  for (let i = 0; i < 5; i++) says(yours, 6, 222), yours.keep();
+  yours.keep();
+  assert.ok(!samples(yours.recording()).includes(111), "the wrong try before it is gone");
+  assert.equal(yours.words.length, 6, "and silence is no word");
+});
+
+test("words that Dadi talked over only help out, and Sarvam never gets more than it takes", () => {
+  const yours = new Yours();
+  for (let i = 0; i < 3; i++) says(yours, 6, 50, false), yours.keep();
+  for (let i = 0; i < 12; i++) says(yours, 6, 80), yours.keep();
+  const sound = samples(yours.recording());
+  assert.ok(!sound.includes(50) && sound.length <= 14 * 16000);
+  yours.words = yours.words.slice(0, 7);
+  assert.ok(samples(yours.recording()).includes(50), "better than nothing");
 });

@@ -103,3 +103,12 @@ def test_only_so_many_talk_at_once(visitor):
             assert three.receive_json() == {"type": "ready"}
             assert "Many people" in play(visitor, 1, "3.3.3.3")["message"]
     assert play(visitor, 1)["type"] == "ready"
+
+
+def test_a_story_in_your_own_voice_has_the_same_door_and_its_own_share(visitor):
+    def ask(origin=FROM_US["origin"], address="1.1.1.1"):
+        return visitor.post("/yours?tale=crow", content=b"no sound", headers={"origin": origin, "x-forwarded-for": address}).status_code
+
+    assert ask("https://example.com") == 403
+    assert online.shares.story("1.1.1.1") and online.shares.story("1.1.1.1") and not online.shares.story("1.1.1.1"), "no new stories left today"
+    assert [ask(), ask(), ask()] == [400, 400, 429], "but this counts apart"

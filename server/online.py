@@ -1,4 +1,4 @@
-"""The voice half of our public page. It listens, judges and makes new stories, and does nothing else.
+"""The voice half of our public page. It listens, judges, makes new stories and tells one in your voice, and does nothing else.
 
 GitHub serves the page, its pictures and Dadi's voice. This small server only holds
 the key, so it can sleep while nobody plays. Strangers will find it, and their talking
@@ -11,13 +11,13 @@ from __future__ import annotations
 import json
 import os
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from . import game, story
+from . import game, story, yours
 from .saaras import BYTES_PER_SECOND
 
 PAGE = os.environ.get("PAGE", "https://karandomguy.github.io/lauh-path-gamini/")
@@ -31,7 +31,7 @@ class Shares:
     def __init__(self, minutes: float, each: float, lines: int, lines_each: int, stories: int = 0, stories_each: int = 0):
         self.minutes, self.each, self.lines, self.lines_each = minutes, each, lines, lines_each
         self.stories, self.stories_each = stories, stories_each
-        self.day, self.heard, self.told, self.open = 0, Counter(), Counter(), Counter()
+        self.day, self.heard, self.told, self.open = 0, Counter(), defaultdict(Counter), Counter()
 
     def today(self) -> Counter:
         if (day := int(time.time() // DAY)) != self.day:
@@ -53,12 +53,13 @@ class Shares:
             return "Many people are talking to Dadi right now. Try again in a minute, or play by tapping."
         return None
 
-    def story(self, who: str) -> bool:
-        """Takes one of today's stories, if there is one left for this address."""
+    def story(self, who: str, kind: str = "/story") -> bool:
+        """Takes one of today's stories, if there is one left for this address. The ones in your own voice count apart."""
         self.today()
-        if self.told.total() >= self.stories or self.told[who] >= self.stories_each:
+        told = self.told[kind]
+        if told.total() >= self.stories or told[who] >= self.stories_each:
             return False
-        self.told[who] += 1
+        told[who] += 1
         return True
 
 
@@ -79,7 +80,7 @@ class Door:
         self.app = app
 
     async def __call__(self, scope, receive, send) -> None:
-        story = scope["type"] == "http" and (scope["method"], scope["path"]) == ("POST", "/story")
+        story = scope["type"] == "http" and scope["method"] == "POST" and scope["path"] in ("/story", "/yours")
         if scope["type"] != "websocket" and not story:
             return await self.app(scope, receive, send)
         headers = {name.decode(): value.decode("latin-1") for name, value in scope["headers"]}
@@ -87,7 +88,7 @@ class Door:
         who = headers.get("x-forwarded-for", "").split(",")[-1].strip() or (scope.get("client") or ["?"])[0]
         ours = headers.get("origin") == HOME
         if story:
-            app = self.app if ours and shares.story(who) else Response(status_code=429 if ours else 403)
+            app = self.app if ours and shares.story(who, scope["path"]) else Response(status_code=429 if ours else 403)
             return await app(scope, receive, send)
         if not ours:
             await receive()
@@ -113,6 +114,7 @@ class Door:
 app = FastAPI(title="Lauh Path Gamini, by voice", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(game.router)
 app.include_router(story.router)
+app.include_router(yours.router)
 app.add_middleware(Door)
 app.add_middleware(CORSMiddleware, allow_origins=[HOME])
 

@@ -4,6 +4,7 @@ import { openMic, voiceFinder } from "../mic.js";
 import { micTrouble, openLine } from "../talk.js";
 import { read, send, total, unpack, write } from "./challenge.js";
 import { EXTRA, choices, fresh, leastHeard, paceFor, pick, points, purest, ride, sameRide, stop, wishes } from "./levels.js";
+import { hush, strip, tellAsYou } from "./clip.js";
 import { boast, chat, danger, farewell, hud } from "./overlay.js";
 import { clamp, mix } from "./pen.js";
 import { drawPictures } from "./pictures.js";
@@ -14,6 +15,7 @@ import { evenly, guess, timing } from "./timing.js";
 import { $, Question, announce, banner, ear, hideCard, make, offer, printTicket, showCard, trouble, whatIsIn, withSound } from "./stage.js";
 import { COACH, ENGINE, FAMILY, PLATFORM, Track } from "./track.js";
 import { WORD, World } from "./world.js";
+import { Yours } from "./yours.js";
 
 const SLOW = 0.6; // time slows down while someone floats away
 const THINK = 10; // seconds Dadi may think of a new story once the train stands still. Then she tells an old one
@@ -79,6 +81,7 @@ function reset(from) {
   cheerUntil = quietAt = 0;
   $("questions").replaceChildren();
   $("questions").hidden = false;
+  hush();
   $("ticket").hidden = true;
   hideCard(), banner(), announce(), offer([]), ear.turn(null);
 }
@@ -106,19 +109,22 @@ async function start(byVoice, from = 0, route = newRide()) {
   if (byVoice) {
     const ways = [...document.querySelectorAll("button")].filter((b) => !b.disabled);
     ways.forEach((b) => (b.disabled = true));
-    $("talk").textContent = "Looking for your microphone. Say something…";
+    $("talk").firstChild.textContent = "Looking for your microphone. Say something…";
     try {
       const isVoice = voiceFinder();
       mic = await openMic((piece, level) => {
         loud = level;
-        if (isVoice(level) && listening()) track.hears();
-        if (listening()) game?.line?.hear(piece);
+        const voice = isVoice(level);
+        if (!listening()) return;
+        if (voice) track.hears();
+        game.line?.hear(piece);
+        game.yours?.hear(piece, voice, track.now > quietAt);
       });
     } catch (error) {
       return home(micTrouble(error));
     } finally {
       ways.forEach((b) => (b.disabled = false));
-      $("talk").textContent = "Play with your voice";
+      $("talk").firstChild.textContent = "Play with your voice";
     }
   }
   $("title").hidden = true;
@@ -126,7 +132,7 @@ async function start(byVoice, from = 0, route = newRide()) {
   document.body.classList.toggle("tapping", !byVoice);
   $("ear").classList.toggle("deaf", !byVoice);
   reset(route[from - 1]);
-  const mine = (game = { byVoice, mic, line: null, taps: !byVoice, route, from, level: from, told: 0, letters: [], score: 0, words: [], asked: 0, openAt: 0, said: null, over: false, praise: [], meaning: [], calls: 0, did: { lines: 0, heard: 0, let: 0, explained: 0 } });
+  const mine = (game = { byVoice, mic, yours: byVoice ? new Yours() : null, line: null, taps: !byVoice, route, from, level: from, told: 0, letters: [], score: 0, words: [], asked: 0, openAt: 0, said: null, over: false, praise: [], meaning: [], calls: 0, did: { lines: 0, heard: 0, let: 0, explained: 0 } });
   for (let i = 1; i <= 5; i++) sound.load(`praise-${i}`).then((voice) => voice && mine.praise.push(voice));
   sound.load("pure").then((voice) => (mine.pure = voice));
   try {
@@ -211,6 +217,7 @@ async function tale(mine, level) {
     game.told = (i + 1) / lines.length;
   }
   hangUp(mine);
+  if (mine.level === mine.route.length - 1) mine.clip = asYou(mine); // ready by the time you see the ticket
   if (!isNew) memory.set("told", { ...memory.get("told", {}), [level.tale]: (memory.get("told", {})[level.tale] ?? 0) + 1 });
   const next = mine.route[mine.level + 1];
   if (next?.dream) mine.idea = idea(next); // while the train rolls in
@@ -335,7 +342,7 @@ function hear(news) {
   if (!game || (news.type === "heard" && nobody(news.text))) return;
   if (news.type === "heard") game.heard = news;
   if (["right", "wrong", "english"].includes(news.type)) game.did.heard++;
-  if (news.type === "right") return right(news);
+  if (news.type === "right") return game.yours?.keep(), right(news);
   if (news.type === "wrong" && news.means) return lesson(news);
   // While Dadi is still talking, what we hear may be her own voice from the speakers.
   if (scene !== "ask" || !track.cracks.length) return;
@@ -469,6 +476,9 @@ async function pullIn(mine, [name, english]) {
   banner();
 }
 
+// The last story in your own voice, if you said enough words for that
+const asYou = ({ yours, story }) => yours?.recording() && tellAsYou(yours, story, far ?? "");
+
 // How you are doing against your friend, at the end of a stop
 function lead(stop = "") {
   if (!rival) return "";
@@ -489,12 +499,14 @@ function finish() {
   $("questions").replaceChildren();
   banner(), announce(), offer([]), ear.turn(null);
   won ? sound.home() : sound.bell(3);
+  const clip = mine.clip ?? asYou(mine);
   const again = [[rival && score <= total(rival) ? "Try again" : "Play again", () => start(byVoice)]];
   if (!won && !rival && (level || alone)) again.push(["This story again", () => start(byVoice, level, route), true]);
   else again.push(["Home", () => home(), true]);
   const words = [...new Map(answered.map((w) => [w.english, w])).values()]; // a word you missed first and got later is yours now
   const cheer = won && story && !rival && progress(story, answered.filter((w) => w.saved && w.stop === level - 1).map(({ english }) => english));
   printTicket({ won, name: whichStop(mine), score, best, words, known: all.filter((w) => met.has(w)).length, all: all.length, cheer, thanks: helpers(did, story && (won || level === route.length - 1)) }, again, {
+    clip: clip && strip(clip, mine.story, () => speaks("dadi", "That is you!", 3)),
     another: dreams() && !rival && (() => start(byVoice, 0, [{ day: route.at(-1).day, dream: true }])),
     challenge: won && challenge(mine),
     rival: rival && { score: total(rival), got: rival.stops.flatMap(({ asked, saved }, n) => unpack(asked ?? Object.keys(route[n]?.story?.accepts ?? {}), saved)) },

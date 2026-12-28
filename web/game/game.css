@@ -60,6 +60,8 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
 .challenged #languages { display: none; }
 .board .thanks { flex: 1 0 100%; padding-top: 11px; border-top: 1.5px solid rgba(255, 244, 214, 0.18); color: #cdbfa8; font-size: 15px; text-align: center; }
 .board .thanks b { color: var(--gold); }
+.board .thanks { text-wrap: pretty; }
+#talk small { font-size: 17px; opacity: 0.92; }
 
 /* a level card: the yellow sign of an Indian railway station */
 #card { position: fixed; right: clamp(20px, 5vw, 90px); top: 42%; translate: 0 -50%; width: min(600px, calc(100vw - 40px)); padding: 22px 30px 26px; text-align: center; background: var(--gold); border: 8px solid var(--ink); border-radius: 20px; box-shadow: 0 0 0 7px var(--gold), 0 26px 60px rgba(20, 8, 4, 0.5); animation: pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
@@ -148,6 +150,8 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
 #ticket header b { font: 400 25px var(--big); color: var(--red); }
 #ticket .count { display: flex; align-items: center; gap: 14px; margin: 12px 0 6px; font-size: 21px; font-weight: 700; }
 #ticket .count b { font: 400 62px/1 var(--big); }
+#ticket .count span { flex: 1; line-height: 1.2; }
+#ticket .count small { margin-top: 2px; font-size: 18px; opacity: 1; text-wrap: pretty; }
 #ticket .place { margin-bottom: 16px; }
 #ticket table { width: 100%; margin: 14px 0 18px; border-collapse: collapse; }
 #ticket th { padding: 0 4px 5px; text-align: left; font-weight: 500; font-size: 15px; line-height: 1.15; opacity: 0.75; }
@@ -165,7 +169,21 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
 #ticket .missed td:last-child { color: var(--red); }
 #ticket .buttons { position: sticky; bottom: -26px; margin: 0 -30px -26px; padding: 10px 30px 26px; background: #f6e6bd; }
 #ticket button { flex: 1; }
-#ticket .cheer { color: var(--green); font-weight: 700; font-size: 20px; }
+#ticket .big ~ .plain { min-height: 46px; font-size: 19px; }
+#ticket .cheer { color: var(--green); font-weight: 700; }
+#ticket p.cheer { font-size: 20px; }
+/* you, telling the whole story */
+#ticket .yours { position: relative; display: flex; align-items: center; gap: 13px; margin: 4px 0 14px; padding: 9px 12px 12px; border-radius: 12px; background: var(--gold); overflow: hidden; }
+#ticket .yours p { flex: 1; font-size: 19px; line-height: 1.2; }
+#ticket .yours small { margin-top: 2px; font-size: 14px; opacity: 0.85; }
+#ticket .yours button { flex: none; min-height: 0; }
+#ticket .play { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; }
+#ticket .play::before { content: ""; width: 17px; height: 20px; background: currentColor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); translate: 2px 0; }
+#ticket .play.on::before { clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); translate: 0 0; }
+#ticket .pass { padding: 7px 14px; font-size: 16px; }
+#ticket .yours > i { position: absolute; left: 0; bottom: 0; width: 0; height: 5px; background: var(--red); }
+#ticket .waiting .play { animation: ready 0.9s infinite; }
+#ticket .yours ~ .known { font-size: 0; }
 #ticket .thanks { margin: -6px 0 14px; font-size: 15px; line-height: 1.4; }
 #ticket .thanks b { color: #a3560c; white-space: nowrap; }
 #ticket button.big { flex: 1 0 45%; padding-inline: 10px; }
@@ -257,7 +275,7 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
 @media (max-height: 760px) {
   #ticket { padding-top: 14px; }
   #ticket table { margin: 8px 0 14px; }
-  #ticket tr:nth-child(6) { display: none; }
+  #ticket tr:nth-child(6), #ticket .yours ~ table tr:nth-child(5) { display: none; }
   #ticket .big { min-height: 52px; }
 }
 @media (min-width: 721px) and (max-height: 760px) {

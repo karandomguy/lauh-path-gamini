@@ -138,7 +138,7 @@ export function trouble(text) {
 
 // ---------- the ticket ----------
 
-export function printTicket({ won, name, score, best, words, known, all, cheer, thanks }, again, { another, challenge, rival }) {
+export function printTicket({ won, name, score, best, words, known, all, cheer, thanks }, again, { another, challenge, rival, clip }) {
   const mark = { true: "✓", false: "✗" };
   const missed = words.filter((w) => !w.saved), worthReading = [...missed, ...words.filter((w) => w.saved).reverse()].slice(0, 5);
   const ahead = rival && score - rival.score;
@@ -148,8 +148,9 @@ export function printTicket({ won, name, score, best, words, known, all, cheer, 
     make("header", "", make("b", "", "Lauh Path Gamini"), make("span", "", won ? "Journey done!" : name)),
     rival
       ? make("p", "count duel", ...[["You", score], ["Your friend", rival.score]].map(([who, points]) => make("span", points === Math.max(score, rival.score) ? "first" : "", make("small", "", who), make("b", "", String(points)))))
-      : make("p", "count", make("b", "", String(score)), !best ? "points" : score >= best ? "points, your best so far!" : `points. Your best is ${best}.`),
-    make("p", cheer || ahead > 0 ? "place cheer" : "place", place),
+      : make("p", "count", make("b", "", String(score)), make("span", "", !best ? "points" : score >= best ? "points, your best so far!" : `points. Your best is ${best}.`, make("small", cheer ? "cheer" : "", place))),
+    rival ? make("p", ahead > 0 ? "place cheer" : "place", place) : "",
+    clip || "",
     make("p", "known", make("b", "", `You know ${known} of ${all} words in ${ENGLISH}`), make("i", "", Object.assign(make("i"), { style: `width: ${(known / all) * 100}%` })), missed.length ? "The ones you missed will come back next time." : ""),
     rival ? duel(words, rival.got) : make("table", "",
       make("tr", "", ...[`${text.called.dadi} said`, ENGLISH, `Pure ${ENGLISH}`, ""].map((name) => make("th", "", name))),

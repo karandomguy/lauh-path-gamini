@@ -6,7 +6,7 @@
 
 A voice game in 10 Indian languages. Dadi tells you her old stories, and every English word she slips in breaks the railway track. Say that word in your own language, out loud, before the train gets there.
 
-**Sarvam is the game.** Bulbul tells the stories, Saaras hears your answer while you say it, Prism decides if a word fits, 105B explains the ones that do not, and at the end of every ride Gemma 4 on Token Factory writes a story that nobody has heard before. [What each one does, and where](#sarvam-is-the-game)
+**Sarvam is the game.** Bulbul tells the stories, Saaras hears your answer while you say it, Prism decides if a word fits, 105B explains the ones that do not, and at the end of every ride Gemma 4 on Token Factory writes a story that nobody has heard before. Then Voice Cloning lets you hear yourself tell it, from start to end. [What each one does, and where](#sarvam-is-the-game)
 
 ### [▶ Play it now](https://karandomguy.github.io/lauh-path-gamini/) &nbsp;·&nbsp; [Watch it played by voice](https://karandomguy.github.io/lauh-path-gamini/ride.mp4) &nbsp;·&nbsp; [Watch Dadi make a new story](https://x.com/karandomguy/status/2136911789606719648)
 
@@ -20,7 +20,7 @@ A voice game in 10 Indian languages. Dadi tells you her old stories, and every E
 
 Can't talk aloud right now? **Play without talking** has the same stories with taps.
 
-At the end, **Challenge a friend** sends them your ride: the same stories, the same words, and your score to beat.
+At the end you hear yourself tell the whole story, and **Challenge a friend** sends them your ride: the same stories, the same words, and your score to beat.
 
 ## Every ride ends with a story made for you
 
@@ -35,6 +35,16 @@ A ride has three stops and takes about two and a half minutes. Dadi tells two of
 - **No English in disguise.** A writer who is asked for Telugu still slips in ప్లాన్, which is only “plan” in Telugu letters. Prism is asked about every word of a new story, and the ones with English in them rarely get told.
 - **It gets harder as you get better.** You get 10 seconds for each word at the first stop, 8 at the second and 7 at the last. When you know 45 words, that is 5.
 - **You decide when to stop.** The ticket has one button for one more story, and it is a new one every time.
+
+## And then you tell it yourself
+
+![The ticket at the end. Under the score is a strip with a play button: You, telling The King's Sleep. Every word right. An AI copy of your voice, by Sarvam](docs/your-voice.jpg)
+
+You said a dozen words, one at a time. At the end, the ticket plays you the whole story in fluent Hindi, Tamil or Odia, with every word right, **in your own voice**. Everyone who learns a language wants to know what they will sound like one day, and here you hear it after three minutes.
+
+There is nothing to record and nothing to ask for. Sarvam learns your voice from the words you got right while you played, and the clip is ready when the train arrives. You can keep it, or send it to your family like a voice note.
+
+It is your voice, so we are careful with it. The first screen says what happens before you press **Play with your voice**. Until the ride is over, your words stay in your browser. Then they go to our server once and on to Sarvam with one request, and we save neither the words nor the voice. And it only ever tells our own stories, so nobody can put other words in your mouth.
 
 ## Play against a friend
 
@@ -86,6 +96,7 @@ On 27 December we gave the game to the builder's mother and did not help. At the
 | | | Picks the best of four new stories, drops a word that means something else in its line, and finds English words in Indian letters | Dadi would tell stories that make no sense, and teach you “plan” | [story.py](server/story.py) |
 | **Sarvam 105B** | `sarvam-105b` | Says what a wrong word means, and rescues a right word that was misheard | You would only hear “try again” | [meaning.py](server/meaning.py) |
 | **Token Factory** | `gemma4` | Writes the last story of every ride, in ten languages, from words you missed and words you have not met | Every ride would be the same | [story.py](server/story.py) |
+| **Voice Cloning**, from Content Studio | `voices/clone` | You, telling the whole story at the end, from about ten seconds of single words | You would never hear yourself say more than one word | [yours.py](server/yours.py) |
 | **Sarvam Translate** | `sarvam-translate:v1` | Puts each new story in English at the bottom of the screen | Beginners could not follow it | [story.py](server/story.py) |
 
 You can see them at work while you play. When 105B explains your word or Prism lets a new one in, the game says so, and your ticket lists what each of them did in your ride.
@@ -100,6 +111,7 @@ A train does not wait, so they have to be quick. We measured them from 25 to 28 
 | **Gemma 4 and Prism**, writing and choosing a new story | 20 times | 1.5 seconds | 20 of 20 gave a story, and 19 of them had new words |
 | **A whole new story**, translated and spoken too, three in each of the ten languages | 30 times | 3.3 seconds, and 6.8 at most | 29 of 30 gave a story, with 4 to 7 words to win back in each, and always the last one missed |
 | **The same with the longer word lists**, four in each language | 40 times | | 37 of 40 gave a story, with 4.8 words to win back on average. English in disguise was left in 3 of them. Before Prism looked for it, that was 7 of 35 |
+| **Voice Cloning**, a whole story in each of the ten languages from seven recorded words | 10 times | 1.5 seconds | 10 of 10 gave about half a minute of speech |
 
 ## A ride
 
@@ -166,6 +178,12 @@ Your answers are judged by our own lists and Prism, as in the other stories. You
 
 A new story is not in our files, and we keep none. So it travels in the link too, packed into about 290 letters. The packer knows our words and old stories, and only writes down what is different. The server signs it, because Bulbul reads out whatever is in there, and Dadi should read nobody's stories but her own. When your friend plays, the server checks the signature, has the story spoken again and forgets it (`server/story.py`).
 
+### How do you get to tell the story?
+
+While a question is open, the browser keeps the last three seconds of your microphone. When Saaras says that your word was right, the piece where you spoke is cut out and kept, and the rest is thrown away. Words that Dadi talked over are only used if there are too few others (`web/game/yours.js`).
+
+After the last word, 3 to 14 seconds of your voice go to `server/yours.py`, together with the name of the story, or the signed one if it was made for you. The server looks up the text itself, puts every English word back into your language, and gives both to Voice Cloning in a single request. If anything fails, the ticket is simply the usual one.
+
 ### How does a word sound?
 
 The same shared plan lets one small table spell all ten languages in English letters, and each script only adds its habits: the silent “a” of the north, the “o” of Bengali, and Tamil's க, which is *k* or *g* depending on its neighbours (`web/game/sounds.js`).
@@ -194,7 +212,7 @@ bash lauh-path-gamini/deploy.sh
 It asks for your Sarvam key, keeps it in Secret Manager, and prints the address for `VOICE_SERVER` in the workflow. If you publish the page somewhere else, put its address in `PAGE` first.
 
 - It sleeps while nobody plays. The page wakes it as soon as it opens.
-- It only answers to our page. It counts the sound it hears, and stops at 120 minutes a day for everyone together and 30 for one address. After that, the page is played with taps. It also tells no more than 60 new stories a day, and 12 for one address.
+- It only answers to our page. It counts the sound it hears, and stops at 120 minutes a day for everyone together and 30 for one address. After that, the page is played with taps. It also tells no more than 60 new stories a day, and 12 for one address, and as many again in the player's own voice.
 - It keeps no recordings and no notes.
 
 ## Better stories, better words
@@ -211,6 +229,7 @@ Under each story is a list of other answers that count. The words that only new 
 
 - Someone who grew up with each of the nine languages besides Hindi still has to check the words and the new stories. Now and then an ending in a new line is not quite right, more often in the southern languages.
 - Now and then an English word still hides in a new story, in 3 of 37 when we last counted.
+- Your voice is learned from single words, so it is close but not perfect. If two people talk during a ride, it can become a mix of both.
 - A challenge compares points, and it is easier to be quick by tapping than by talking. So the link says how your friend played.
 - We have not measured how many words a player still knows a week later. The research above is about learning words in general, not about this game.
 - Rare words can be misheard. In our last test with new words, 10 of 11 spoken answers were heard right. आखेटक (hunter) was not.
