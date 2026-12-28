@@ -182,7 +182,7 @@ export class World {
     sky(c, w, h, deck, this.day, colours, t);
     clouds(c, w, deck, view.x, t, colours);
     birds(c, w, deck, t, colours);
-    hills(c, w, h, deck, view.x, scale, colours, t);
+    hills(c, w, h, deck, view.x, track.travelled, scale, colours, t);
 
     fireworks(c, this.rockets, h);
     const smoke = colours.night > 0.4 ? "150, 160, 200" : "255, 250, 240";

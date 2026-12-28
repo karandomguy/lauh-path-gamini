@@ -95,7 +95,8 @@ const roll = (x, seed, size) => size * (0.5 * Math.sin(x * 0.0023 + seed) + 0.32
 // The Western Ghats have flat tops, as if someone had trimmed them.
 const mesa = (x) => Math.max(-0.35, Math.min(0.55, 1.5 * Math.sin(x * 0.0034) + 0.5 * Math.sin(x * 0.0091 + 1)));
 
-export function hills(c, w, h, horizon, pan, scale, colours, t) {
+// `pan` is where the picture begins, and `travelled` is how far the train has come.
+export function hills(c, w, h, horizon, pan, travelled, scale, colours, t) {
   const layer = (speed, ground, colour, up) => {
     const at = (x) => x / scale + pan * speed;
     c.beginPath();
@@ -139,11 +140,12 @@ export function hills(c, w, h, horizon, pan, scale, colours, t) {
   c.fillStyle = river;
   c.beginPath();
   c.moveTo(0, h);
-  for (let x = 0; x <= w + 20; x += 20) c.lineTo(x, h * 0.9 + Math.sin(x * 0.006 + pan * 0.002) * 9);
+  for (let x = 0; x <= w + 20; x += 20) c.lineTo(x, h * 0.9 + Math.sin(x * 0.006 + travelled * 0.002) * 9);
   c.lineTo(w + 20, h);
   c.fill();
-  // things on the water drift by, and come round again
-  const drift = (i, speed) => ((((chance(i) * w * 1.4 - pan * 0.5 * scale + t * speed) % (w + 160)) + w + 160) % (w + 160)) - 80;
+  // Things on the water drift by, and come round again. Only the train moves them and never the zoom: a long way times
+  // a zoom that changes a little is a big jump.
+  const drift = (i, speed) => ((((chance(i) * w * 1.4 - travelled * 0.38 + t * speed) % (w + 160)) + w + 160) % (w + 160)) - 80;
   c.fillStyle = "rgba(255, 255, 255, 0.3)";
   for (let i = 0; i < 26; i++) c.fillRect(drift(i, 12), h * mix(0.925, 0.995, chance(i + 31)), 26 + chance(i + 3) * 60, 2.2);
   if (colours.night > 0) for (let i = 0; i < 16; i++) lamp(c, drift(i + 60, 9), h * mix(0.925, 0.985, chance(i + 90)) + Math.sin(t * 1.3 + i) * 2, mix(0.7, 1.25, chance(i + 90)), colours.night, t + i);

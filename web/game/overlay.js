@@ -7,7 +7,8 @@ import { COACH, ENGINE, FAMILY } from "./track.js";
 const RED = "#c9301f";
 
 // `route` is { at, stops }: 1.5 means halfway through the second level. `beat` is the score of a friend.
-export function hud(c, world, track, { score, beat, route }, t) {
+// `badge` is { times, was, since }: how many times your points count, and since when.
+export function hud(c, world, track, { score, beat, route, badge }, t) {
   const { narrow, w, people } = world, r = narrow ? 17 : 27, gap = narrow ? 39 : 63, y = narrow ? 28 : 46;
   FAMILY.forEach((who, i) => {
     const x = (narrow ? 24 : 46) + i * gap, here = track.coaches.includes(who);
@@ -67,12 +68,45 @@ export function hud(c, world, track, { score, beat, route }, t) {
   const [sx, sy] = narrow ? [12, y + 42] : [to + 12, y + 46];
   c.strokeText(`${score} points`, sx, sy);
   c.fillText(`${score} points`, sx, sy);
+  streak(c, narrow ? sx + c.measureText(`${score} points`).width + 26 : sx - c.measureText(`${score} points`).width - 40, sy - (narrow ? 6 : 9), narrow ? 17 : 24, badge, track.now, t);
   if (!beat) return;
   const goal = score > beat ? "You beat your friend!" : `${beat} to beat`, below = sy + (narrow ? 20 : 27);
   c.font = `700 ${narrow ? 15 : 20}px 'Baloo 2'`;
   c.fillStyle = "#ffd048";
   c.strokeText(goal, sx, below);
   c.fillText(goal, sx, below);
+}
+
+// Beside the points: ×2, ×3 or ×4 while you get every word right. With the first miss it falls off.
+const HEAT = { 2: "#ffc629", 3: "#ff9d2e", 4: "#ff5a3c" };
+function streak(c, x, y, size, { times, was, since }, now, t) {
+  const age = now - since, lost = times < was && age < 1;
+  if (times < 2 && !lost) return;
+  const show = lost ? was : times, pop = lost ? 1 : age < 0.3 ? 1 + 1.1 * Math.sin((age / 0.3) * Math.PI) : 1 + (show - 1) * 0.02 * Math.sin(t * (5 + show * 2));
+  c.save();
+  if (lost) c.globalAlpha = 1 - age;
+  c.translate(x + (lost ? age * 14 : 0), y + (lost ? 260 * age * age : 0));
+  c.rotate(-0.1 + (lost ? age * 2.4 : 0));
+  c.scale(pop, pop);
+  c.font = `700 ${size}px 'Baloo 2'`;
+  box(c, -size * 0.95, -size * 0.72, size * 1.9, size * 1.44, size * 0.42, lost ? "#8d8078" : HEAT[show], 3.4);
+  c.fillStyle = INK;
+  c.textAlign = "center";
+  c.fillText(`×${show}`, 0, size * 0.36);
+  c.restore();
+}
+
+// The faster you answer, the more the air rushes past.
+export function wind(c, { w, deck, view }, travelled, speed, heat) {
+  const strong = clamp((heat - 1) / 5) * clamp((speed - 90) / 260);
+  if (strong < 0.03) return;
+  c.save();
+  c.lineCap = "round";
+  for (let i = 0; i < 11; i++) {
+    const long = (90 + ((i * 53) % 130)) * view.scale, y = deck - (24 + ((i * 97) % 300)) * view.scale, x = w + long - ((travelled * (1.2 + (i % 3) * 0.24) + i * 331) % (w + long * 2));
+    line(c, [x, y, x + long, y], 2 + (i % 2), `rgba(255, 252, 240, ${strong * (0.3 + (i % 3) * 0.12)})`);
+  }
+  c.restore();
 }
 
 // The edges of the picture turn red as the time runs out. `left` goes from 1 to 0.

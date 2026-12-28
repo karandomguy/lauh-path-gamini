@@ -11,6 +11,7 @@ const LAND = 1.4; // seconds until the ship is there
 const RISE = 1.1; // seconds to lift somebody up
 const HIT = 0.36; // your word needs this long to fly up to the beam
 const WAIT = 0.8, PATIENCE = 2; // when time is up, your last word is still on its way to us. If you are still talking, we wait longer
+const GULP = 1.1; // seconds that you see the word you were too late for, and then the ship swallows that person
 const SPOTS = { wide: [[0.25, 0.6], [0.415, 0.42], [0.585, 0.42], [0.75, 0.6]], narrow: [[0.15, 0.36], [0.385, 0.72], [0.625, 0.36], [0.85, 0.72]] };
 
 const ease = (x) => 1 - (1 - clamp(x)) ** 3;
@@ -22,9 +23,10 @@ export class Aliens {
   chat = null;
   gone = null; // when the ship began to leave
 
-  // `riders` are { who, id, english, own }. They come at this stop, before this line of the story.
-  constructor(track, riders, level, line) {
-    Object.assign(this, { track, level, line });
+  // `riders` are { who, id, english, own }, and the first is swallowed first. They come at this stop, before this line of
+  // the story. `hard` means that some of the words are new to you.
+  constructor(track, riders, { level, line, hard }) {
+    Object.assign(this, { track, level, line, hard });
     this.began = track.now;
     this.opened = null;
     this.riders = riders.map((rider) => ({ ...rider, seat: null, lifted: null, freed: null, hit: false, taken: null }));
@@ -32,13 +34,21 @@ export class Aliens {
   get open() {
     return this.riders.filter((r) => r.freed === null && r.taken === null);
   }
-  // How much time is left, from 1 to 0
-  get left() {
-    return this.opened === null ? 1 : 1 - (this.track.now - this.opened) / this.seconds;
+  // How much time one of them has left, from 1 to 0
+  leftFor(rider) {
+    return rider.left ?? (this.opened === null ? 1 : 1 - (this.track.now - this.opened) / rider.time);
   }
-  get late() {
-    const over = this.track.now - this.opened - this.seconds;
-    return over > Math.min(PATIENCE, Math.max(WAIT, this.track.spoke + WAIT - this.opened - this.seconds));
+  // The same for the one who is next
+  get left() {
+    return Math.min(1, ...this.open.map((r) => this.leftFor(r)));
+  }
+  late({ time }) {
+    const over = this.track.now - this.opened - time;
+    return over > Math.min(PATIENCE, Math.max(WAIT, this.track.spoke + WAIT - this.opened - time));
+  }
+  // Everybody whose time was up is inside the ship by now.
+  get full() {
+    return this.riders.every((r) => r.taken === null || this.track.now > r.taken + GULP + 0.6);
   }
   says(words, long = 1.7) {
     this.chat = { words, since: this.track.now, long };
@@ -49,17 +59,15 @@ export class Aliens {
     this.riders.forEach((r, i) => Object.assign(r, { seat: track.coaches.indexOf(r.who), lifted: track.now + i * 0.14 }));
     track.coaches = track.coaches.filter((who) => !this.riders.some((r) => r.who === who));
   }
-  start(seconds) {
-    this.seconds = seconds;
+  // `times` are the seconds that each of them has.
+  start(times) {
+    this.riders.forEach((r, i) => (r.time = times[i]));
     this.opened = this.track.now;
   }
   free(id, own) {
     const rider = this.open.find((r) => r.id === id);
-    if (rider) Object.assign(rider, { freed: this.track.now, said: own, left: this.left });
+    if (rider) Object.assign(rider, { freed: this.track.now, said: own, left: this.leftFor(rider) });
     return rider;
-  }
-  take() {
-    for (const r of this.open) Object.assign(r, { taken: this.track.now, left: 0 });
   }
   leave() {
     this.gone = this.track.now;
@@ -73,21 +81,23 @@ export class Aliens {
     const x = w * 0.5 + (1 - came) * w * 0.9 + Math.sin(now * 1.3) * 10 * size - away * w * 0.9, y = Math.max(h * 0.2, narrow ? 152 : 86 + 76 * size) - (1 - came) * h * 0.4 + Math.sin(now * 2.1) * 6 * size - away * h * 0.7;
     return { x, y, size, turn: Math.sin(now * 1.3 + 1) * 0.05 + (1 - came) * 0.3 - away * 0.5 };
   }
-  // They are pulled closer and closer to the ship. That is the clock.
+  // They are pulled closer and closer to the ship. That is the clock, and everyone has their own.
   spot(rider, world, ship = this.ship(world)) {
     const { w, deck, narrow, view } = world, [across, down] = SPOTS[narrow ? "narrow" : "wide"][this.riders.indexOf(rider)], { now } = this.track;
     const top = ship.y + 66 * ship.size, bottom = deck - 150 * view.scale - 40 * ship.size, i = this.riders.indexOf(rider);
-    const pull = 0.62 * (1 - Math.max(0, rider.left ?? this.left)) ** 1.5, x = w * across + Math.sin(now * 1.7 + i * 2) * 4, y = mix(top, bottom, down) + Math.sin(now * 2.3 + i) * 5;
+    const pull = 0.62 * (1 - Math.max(0, this.leftFor(rider))) ** 1.5, x = w * across + Math.sin(now * 1.7 + i * 2) * 4, y = mix(top, bottom, down) + Math.sin(now * 2.3 + i) * 5;
     return [mix(x, ship.x, pull * (narrow ? 0.35 : 0.5)), mix(y, ship.y + 40 * ship.size, pull)];
   }
 
-  // Lets the freed ones go when your word has reached them. `onHit` makes the noise.
-  step(world, onHit) {
+  // Lets the freed ones go when your word has reached them, and swallows those whose time is up.
+  // `onHit` and `onGulp` make the noise.
+  step(world, onHit, onGulp) {
     const { track } = this;
     while (track.head - track.front < 640) {
       this.sleepers.push({ text: "\u00a0".repeat(9 + ((this.sleepers.length * 7) % 12)) });
       track.words({ piece: this.line - 0.5, words: this.sleepers });
     }
+    if (this.opened !== null) for (const r of this.open) if (this.late(r)) Object.assign(r, { taken: track.now, left: 0 }), onGulp(r);
     for (const r of this.riders) {
       const person = world.people[r.who];
       if (r.freed !== null && !r.hit && track.now > r.freed + HIT) {
@@ -97,7 +107,7 @@ export class Aliens {
         world.land(r.who, x, y);
         onHit(r);
       }
-      if (r.lifted !== null && !r.hit && !track.coaches.includes(r.who)) person.mood = this.left < 0.4 ? "cry" : "worry";
+      if (r.lifted !== null && !r.hit && !track.coaches.includes(r.who)) person.mood = this.leftFor(r) < 0.4 ? "cry" : "worry";
     }
   }
 
@@ -114,7 +124,7 @@ export class Aliens {
     c.fillStyle = sky;
     c.fillRect(0, 0, w, world.deck);
 
-    const held = this.riders.filter((r) => r.lifted !== null && now > r.lifted && !r.hit && !(r.taken !== null && now > r.taken + 1.9));
+    const held = this.riders.filter((r) => r.lifted !== null && now > r.lifted && !r.hit && !(r.taken !== null && now > r.taken + GULP + 0.6));
     for (const r of held) r.place = this.held(r, world, ship);
     c.globalCompositeOperation = "lighter";
     for (const r of held) this.beam(c, ship, r);
@@ -134,19 +144,20 @@ export class Aliens {
   // Where one of them is now, and how far on the way up (0 to 1) or into the ship (1 to 2)
   held(r, world, ship) {
     const { now, front } = this.track, spot = this.spot(r, world, ship), up = ease((now - r.lifted) / RISE);
-    if (r.taken !== null && now > r.taken + 1.2) {
-      const into = clamp((now - r.taken - 1.2) / 0.7) ** 2;
+    if (r.taken !== null && now > r.taken + GULP) {
+      const into = clamp((now - r.taken - GULP) / 0.6) ** 2;
       return { x: mix(spot[0], ship.x, into), y: mix(spot[1], ship.y + 10, into), up: 1, small: 1 - into * 0.95 };
     }
     const from = r.seat < 0 ? [ship.x, ship.y + 20 * ship.size] : world.place(front - ENGINE - COACH * (r.seat + 0.5), -50);
     return { x: mix(from[0], spot[0], up), y: mix(from[1], spot[1], up), up, small: r.seat < 0 ? mix(0.2, 1, up) : 1 };
   }
 
-  beam(c, { x, y, size }, { place, id }) {
+  beam(c, { x, y, size }, rider) {
+    const { place, id } = rider, near = this.leftFor(rider) < 0.4;
     const reach = place.y + 62 * size, wide = 62 * size * place.small, start = x + clamp((place.x - x) * 0.2, -70 * size, 70 * size), light = c.createLinearGradient(start, y, place.x, reach);
-    const flicker = 0.85 + 0.15 * Math.sin(this.track.now * (this.left < 0.4 ? 34 : 13) + id);
-    light.addColorStop(0, `rgba(150, 255, 190, ${0.72 * flicker})`);
-    light.addColorStop(1, `rgba(120, 255, 200, ${0.12 * flicker})`);
+    const flicker = 0.85 + 0.15 * Math.sin(this.track.now * (near ? 34 : 13) + id);
+    light.addColorStop(0, `rgba(${near ? "255, 150, 120" : "150, 255, 190"}, ${0.72 * flicker})`);
+    light.addColorStop(1, `rgba(${near ? "255, 130, 110" : "120, 255, 200"}, ${0.12 * flicker})`);
     c.fillStyle = light;
     c.beginPath();
     c.moveTo(start - 11 * size, y + 20 * size);
@@ -182,11 +193,20 @@ export class Aliens {
     person.draw(c, t, 0);
     c.restore();
     oval(c, 0, 0, round, round, null, aimed ? 6 : 3, aimed ? "#ffc629" : "rgba(225, 255, 240, 0.9)");
+    const left = Math.max(0, this.leftFor(r)), near = left < 0.4;
+    if (this.opened !== null && r.taken === null) {
+      // how long until this one is swallowed
+      c.beginPath();
+      c.arc(0, 0, round + 7 * size, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2);
+      c.strokeStyle = INK, c.lineWidth = 11 * size, c.stroke();
+      c.strokeStyle = near ? "#ff5a3c" : "#ffc629", c.lineWidth = 6 * size, c.stroke();
+    }
     oval(c, -round * 0.42, -round * 0.5, round * 0.2, round * 0.1, "rgba(255, 255, 255, 0.6)", 0, INK, -0.7);
     if (r.taken !== null) card(c, 0, 52 * size, [r.own[0], spelled(r.own[0], code)], world.narrow, "#e9dcc4", INK);
     else if (this.opened !== null) {
       const pop = clamp((now - this.opened - this.riders.indexOf(r) * 0.12) / 0.15);
-      if (pop) c.scale(pop, pop), card(c, 0, 52 * size, [r.english], world.narrow, aimed ? "#ffc629" : "#fff4d8", aimed ? INK : "#c8321f");
+      if (near) c.rotate(Math.sin(now * 38) * 0.05);
+      if (pop) c.scale(pop, pop), card(c, 0, 52 * size, [r.english], world.narrow, near ? "#c8321f" : aimed ? "#ffc629" : "#fff4d8", near ? "#fff8e6" : aimed ? INK : "#c8321f");
     }
     c.restore();
   }

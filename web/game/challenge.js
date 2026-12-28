@@ -2,7 +2,8 @@
 // which stories Dadi told, which words she said in English, and what you got. A new story travels in it as well.
 //
 //   v13.crow.1r.1n.dw.lion.7p.7p.kq.n0.<the story>.1f.g4
-//   by voice, the aliens came at stop 1 before line 3 (both count from 0), and for each stop: the story, the words asked, the words you got and your points
+//   by voice, the aliens came at stop 1 before line 3 (both count from 0, and an h after them means with hard words),
+//   and for each stop: the story, the words asked, the words you got and your points
 
 const number = (text) => (/^[0-9a-z]{1,7}$/.test(text) ? parseInt(text, 36) : NaN);
 // Some of these words as one number. Each word is a bit.
@@ -15,21 +16,21 @@ export function write({ byVoice, route, words, raid }, tales) {
     const here = words.filter((w) => w.stop === n), all = Object.keys((story ?? tales[tale]).accepts), list = (some) => pack(all, some.map((w) => w.english));
     return [story ? `n${pace}` : tale, story ? story.pass : list(here), list(here.filter((w) => w.saved)), here.reduce((sum, w) => sum + w.points, n === raid?.level ? raid.points : 0).toString(36)];
   });
-  return stops.every(([, what]) => what) ? [`${byVoice ? "v" : "t"}${raid ? `${raid.level}${raid.line}` : ""}`, ...stops.flat()].join(".") : null;
+  return stops.every(([, what]) => what) ? [`${byVoice ? "v" : "t"}${raid ? `${raid.level}${raid.line}${raid.hard ? "h" : ""}` : ""}`, ...stops.flat()].join(".") : null;
 }
 
 // What a friend did. Anyone can change a link, so anything odd in it means that there is no challenge.
 export function read(text, tales) {
   const [how, ...bits] = (text ?? "").split("."), stops = [];
-  const [, voice, level, line] = /^([vt])(?:([12])([2-9]))?$/.exec(how) ?? [];
+  const [, voice, level, line, hard] = /^([vt])(?:([12])([2-9])(h)?)?$/.exec(how) ?? [];
   if (!voice || !bits.length || bits.length % 4 || bits.length > 12) return null;
   for (let i = 0; i < bits.length; i += 4) {
     const [name, what, saved, points] = bits.slice(i, i + 4), [, pace] = /^n([0-2])$/.exec(name) ?? [], tale = Object.hasOwn(tales, name) && name;
     const got = number(points), asked = tale && unpack(Object.keys(tales[name].accepts), what);
-    if (!(got <= 9999) || !(number(saved) >= 0) || !(pace ? what : asked?.length)) return null;
+    if (!(got <= 99999) || !(number(saved) >= 0) || !(pace ? what : asked?.length)) return null;
     stops.push({ points: got, saved, ...(pace ? { pass: what, pace: Number(pace) } : { tale, asked }) });
   }
-  return { byVoice: voice === "v", stops, visit: level ? { level: Number(level), line: Number(line) } : null };
+  return { byVoice: voice === "v", stops, visit: level ? { level: Number(level), line: Number(line), hard: Boolean(hard) } : null };
 }
 
 // The words your friend got at a stop. `accepts` are all the words of that story.

@@ -36,7 +36,7 @@ def script(language: str) -> dict[str, tuple[str, str]]:
     """Every line the game can say: its name, who says it and the text."""
     text = screen_text(language)
     lines = {f"praise-{i}": ("dadi", praise) for i, praise in enumerate(text["praise"], 1)}
-    lines |= {"pure": ("dadi", text["pureVoice"]), "first": ("dadi", text["firstDone"])}
+    lines |= {"pure": ("dadi", text["pureVoice"]), "first": ("dadi", text["firstDone"]), "shock": ("dadi", text["shock"][0])}
     lines |= {f"gone-{who}": ("announcer", fell) for who, fell in text["fell"].items()}
     for tale in tales(language).values():
         lines[f"title-{tale.id}"] = ("dadi", f"{tale.title}!")

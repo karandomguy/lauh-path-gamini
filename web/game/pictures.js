@@ -1,5 +1,5 @@
 // The two pictures on the title board. Between them is a card you can play, and together they are
-// the whole game: Dadi says it in English, you know it in Hindi, and the track is fixed. And then there are the aliens.
+// the whole game: Dadi says it in English, you know it in Hindi, and the track is fixed.
 import { drawShip } from "./aliens.js";
 import { INK, box, oval } from "./pen.js";
 import { Person } from "./people.js";
@@ -109,17 +109,6 @@ function rolls(c, t, solved) {
   c.scale(0.62, 0.62);
   engine(c, x * 2, 0);
   c.restore();
-  // They wait above the track, and now and then they try their beam.
-  const sway = Math.sin(t * 1.1) * 7, beam = Math.max(0, Math.sin(t * 0.8)) ** 0.5;
-  if (beam) {
-    const light = c.createLinearGradient(0, 34, 0, RAIL);
-    light.addColorStop(0, `rgba(70, 200, 130, ${0.6 * beam})`), light.addColorStop(1, "rgba(70, 200, 130, 0)");
-    c.fillStyle = light;
-    c.beginPath();
-    c.moveTo(138 + sway, 34), c.lineTo(150 + sway, 34), c.lineTo(172 + sway, RAIL - 4), c.lineTo(116 + sway, RAIL - 4);
-    c.fill();
-  }
-  drawShip(c, { x: 144 + sway, y: 30 + Math.sin(t * 2) * 2, size: 0.33, turn: Math.sin(t * 1.1 + 1) * 0.06 }, t, false, 1);
   for (let i = 0; i < 4; i++) {
     const a = (t * 0.5 + i / 4) % 1;
     oval(c, x - 21 - a * 14, 18 - a * 22 + 4, 4 + a * 9, 4 + a * 9, `rgba(150, 130, 110, ${0.35 * (1 - a)})`);
@@ -131,6 +120,19 @@ function rolls(c, t, solved) {
 }
 
 const PICTURES = [breaks, rolls];
+
+// A small ship in the corner of the board
+export function drawUfo(canvas, t) {
+  const wide = canvas.clientWidth, sharp = Math.min(2, devicePixelRatio || 1);
+  if (!wide) return;
+  if (canvas.width !== Math.round(wide * sharp)) (canvas.width = Math.round(wide * sharp)), (canvas.height = Math.round(wide * sharp * 0.7));
+  const c = canvas.getContext("2d");
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  c.scale((wide * sharp) / 100, (wide * sharp) / 100);
+  c.lineCap = c.lineJoin = "round";
+  drawShip(c, { x: 50 + Math.sin(t * 1.3) * 4, y: 40 + Math.sin(t * 2.1) * 3, size: 0.4, turn: Math.sin(t * 1.3 + 1) * 0.1 }, t, false, 1);
+}
 
 // `solved` is the time since the visitor picked the right word on the card between them, or nothing.
 export function drawPictures(canvases, t, solved = null) {

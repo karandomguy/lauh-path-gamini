@@ -101,14 +101,13 @@ export function banner(own = "", english = "") {
   $("banner").replaceChildren(...both(own, english));
 }
 
-export function showCard({ name, title, english, task, rules, thanks, thinking }) {
+export function showCard({ name, title, english, task, rules, thinking }) {
   $("card").classList.toggle("thinking", Boolean(thinking));
   $("card").replaceChildren(
     make("p", "number", name),
     make("h2", "", english),
     make("p", "local", title),
     make("p", "task", task),
-    thanks ? make("p", "thanks", ...thanks) : "",
     rules.length ? make("div", "rule", ...rules.map(([tag, rule]) => make("p", "", make("b", "", tag), make("span", "", rule)))) : "",
   );
   $("card").hidden = false;
@@ -138,7 +137,7 @@ export function trouble(text) {
 
 // ---------- the ticket ----------
 
-export function printTicket({ won, name, score, best, words, known, all, cheer, thanks }, again, { another, challenge, rival, clip }) {
+export function printTicket({ won, name, score, best, words, known, all, cheer }, again, { another, challenge, rival, clip }) {
   const mark = { true: "✓", false: "✗" };
   const missed = words.filter((w) => !w.saved), worthReading = [...missed, ...words.filter((w) => w.saved).reverse()].slice(0, 5);
   const ahead = rival && score - rival.score;
@@ -156,7 +155,7 @@ export function printTicket({ won, name, score, best, words, known, all, cheer, 
       make("tr", "", ...[`${text.called.dadi} said`, ENGLISH, `Pure ${ENGLISH}`, ""].map((name) => make("th", "", name))),
       ...worthReading.map(({ english, own, pure, saved }) => make("tr", saved ? "" : "missed", make("td", "", english), make("td", "", ...(own === pure ? [] : withSound(own))), make("td", own === pure && saved ? "won" : "", ...withSound(pure)), make("td", "", mark[saved]))),
     ),
-    make("p", "thanks", make("b", "", "With Sarvam: "), ...thanks.flatMap(([who, what], i) => [i ? " · " : "", make("b", "", who), ` ${what}`])),
+    powered(),
     make("div", "buttons",
       another ? big("One more story", `${text.called.dadi} makes it up for you`, another) : "",
       challenge ? big(rival ? "Send it back" : "Challenge a friend", rival ? "Now it is their turn" : "Same stories, same words", async ({ currentTarget: button }) => {
@@ -168,6 +167,11 @@ export function printTicket({ won, name, score, best, words, known, all, cheer, 
   );
   $("ticket").hidden = false;
 }
+const powered = () => {
+  const badge = $("powered").cloneNode(true); // the same one as on the title
+  badge.removeAttribute("id");
+  return badge;
+};
 const big = (label, small, onclick) => Object.assign(make("button", "big", label, make("small", "", small)), { onclick });
 
 // Word by word against a friend. The words that only one of you had come first.

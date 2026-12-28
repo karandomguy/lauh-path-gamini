@@ -9,6 +9,66 @@ export const STOPS = [
 const ONLY = { crow: { first: "water" }, dadi: { last: "train" } }; // the word that opens or closes a story
 export const EXTRA = 3; // more seconds for the second word of a pair
 
+// ---------- how hard it is right now ----------
+
+const LEAST = 3, HOTTEST = 7; // seconds that everybody gets, and how hot it can be
+const TIMES = [3, 6, 10]; // so many right answers in a row, and your points count twice, three times and four times
+
+// The game follows you. A quick answer makes it hotter and a miss cools it down, so a beginner and a grandmother can both
+// sit on the edge of the seat. Whoever needs half the time for a word stays about where they are.
+export class Nerve {
+  row = 0; // right answers one after the other
+  constructor(heat = 0) {
+    this.heat = heat;
+  }
+  // `left` is how much of the time was left, from 1 to 0. Returns true if your points just started to count more.
+  right(left) {
+    const before = this.times;
+    this.warm(left > 0.55 ? 1 : left > 0.3 ? 0.5 : left > 0.15 ? 0 : -0.5);
+    this.row++;
+    return this.times > before;
+  }
+  miss(cold = 2.5) {
+    this.row = 0;
+    this.warm(-cold);
+  }
+  warm(by) {
+    this.heat = Math.max(-1, Math.min(HOTTEST, this.heat + by));
+  }
+  get times() {
+    return 1 + TIMES.filter((n) => this.row >= n).length;
+  }
+  get hot() {
+    return this.heat >= 3;
+  }
+  seconds(usual) {
+    return Math.max(LEAST, usual * 0.88 ** this.heat);
+  }
+  // When the letters turn over, as parts of the time. The hotter it is, the less help you get.
+  letters(usual) {
+    return this.heat >= 4 ? [] : this.heat >= 2 ? usual.slice(-1) : usual;
+  }
+  // When the aliens swallow each of the four: one after the other
+  raid() {
+    const calm = Math.min(1, 1 - this.heat / HOTTEST);
+    return [0, 1, 2, 3].map((n) => 5 + 4 * calm + n * (2.2 + 1.3 * calm));
+  }
+}
+
+// Words that most of us only ever say in English
+export const HARD = ["decision", "justice", "destiny", "excitement", "courage", "advice", "treasure", "promise", "challenge", "stranger", "health", "winner", "speed", "truth", "danger", "journey", "secret", "problem", "plan", "prize", "festival", "medicine", "neighbour", "mirror", "noise", "guest"];
+const isHard = (word) => HARD.includes(word);
+
+// A player who is hot gets the hardest of the stories they have heard least, and sometimes two words at once.
+export function harder(route, tales, heard) {
+  const [first, second, last] = route, least = Math.min(...Object.keys(tales).filter((id) => id !== first.tale).map((id) => heard[id] ?? 0));
+  const [best] = Object.keys(tales).filter((id) => id !== first.tale && (heard[id] ?? 0) === least).sort((a, b) => hardness(tales[b]) - hardness(tales[a]));
+  return [first, { ...stop(1, best), pairs: 1 }, last.tale === best ? { ...last, ...stop(2, second.tale), dream: last.dream } : last];
+}
+const hardness = (tale) => Object.keys(tale.accepts).filter(isHard).length;
+
+// ---------- the stops ----------
+
 // The old stories, with the ones you have heard least first. The crow opens your very first ride.
 export const leastHeard = (ids, heard) => [...ids].sort((a, b) => (heard[a] ?? 0) - (heard[b] ?? 0));
 
@@ -60,17 +120,18 @@ export function pick(tale, level, met = new Set(), random = Math.random) {
   });
 }
 
-// The four words that the aliens hold on to, all from this ride: two you missed, if there are any, and others. The same
-// ride always gives the same four, so a friend gets them too.
-const place = (word) => [...word].reduce((n, letter) => (n * 31 + letter.charCodeAt(0)) % 9973, 7);
-export const RAID = [18, 14, 11]; // seconds, for each pace
-export function fourWords(asked, saved, accepts) {
+// The four words that the aliens hold on to: two you missed in this ride, if there are any, and others from it. If you are
+// hot, two of them are hard ones that you have not met in this ride. The first is the easiest, and it is swallowed first.
+// The same ride always gives the same four, so a friend gets them too.
+const place = (word, salt = 7) => [...word].reduce((n, letter) => (n * 31 + letter.charCodeAt(0)) % 9973, salt);
+export function fourWords(asked, saved, accepts, hot = false) {
   const words = [...new Set(asked)].filter((w) => accepts[w]).sort((a, b) => place(a) - place(b)), lost = words.filter((w) => !saved.includes(w)).slice(0, 2), four = [];
-  for (const word of [...lost, ...words]) {
-    const taken = four.some((other) => other === word || accepts[other].some((own) => accepts[word].includes(own)));
-    if (!taken && four.length < 4) four.push(word);
-  }
-  return four;
+  const salt = words.reduce((sum, w) => sum + place(w), 0) % 9973, strange = HARD.filter((w) => hot && accepts[w] && !asked.includes(w)).sort((a, b) => place(a, salt) - place(b, salt));
+  const add = (some, most) => {
+    for (const word of some) if (four.length < most && !four.some((other) => other === word || accepts[other].some((own) => accepts[word].includes(own)))) four.push(word);
+  };
+  add(strange, 2), add([...lost, ...words], 4);
+  return four.reverse();
 }
 
 // When the aliens come: in the middle of the second or the third story, between two lines. The first time it is early in the
@@ -79,8 +140,9 @@ export const visit = (known, random = Math.random) => ({ level: known && random(
 export const between = (lines, random = Math.random) => (lines < 4 ? null : 2 + Math.floor(random() * (lines - 2)));
 
 // What a new story is made from: the last words you missed, and words you have not met. If you know them all, any will do.
-export function wishes(missed, met, every, random = Math.random) {
-  const others = shuffled(Object.keys(every).filter((w) => !missed.includes(w)), random), unmet = others.filter((w) => !met.has(w));
+// For a player who is hot the hard ones come first.
+export function wishes(missed, met, every, random = Math.random, hot = false) {
+  const others = shuffled(Object.keys(every).filter((w) => !missed.includes(w)), random).sort((a, b) => hot && isHard(b) - isHard(a)), unmet = others.filter((w) => !met.has(w));
   return { missed: missed.filter((w) => every[w]).slice(0, 5), new: unmet.length ? unmet : others };
 }
 
@@ -94,4 +156,4 @@ export function choices(tale, english, random = Math.random) {
   return shuffled([...right, ...shuffled(others, random).slice(0, 2)], random);
 }
 
-export const points = (left, pure) => (50 + Math.round(50 * Math.max(0, left))) * (pure ? 2 : 1);
+export const points = (left, pure, times = 1) => (50 + Math.round(50 * Math.max(0, left))) * (pure ? 2 : 1) * times;

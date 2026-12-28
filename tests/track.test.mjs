@@ -5,7 +5,7 @@ import test from "node:test";
 import { sounds, spelled, syllables } from "../web/game/sounds.js";
 import { gotAt, read, total, write } from "../web/game/challenge.js";
 import { Yours } from "../web/game/yours.js";
-import { between, fourWords, STOPS, choices, fresh, paceFor, pick, points, purest, ride, sameRide, stop, visit, wishes } from "../web/game/levels.js";
+import { HARD, Nerve, STOPS, between, choices, fourWords, fresh, harder, paceFor, pick, points, purest, ride, sameRide, stop, visit, wishes } from "../web/game/levels.js";
 import { evenly, timing } from "../web/game/timing.js";
 import { FAMILY, Track } from "../web/game/track.js";
 import { voiceFinder } from "../web/mic.js";
@@ -219,6 +219,73 @@ test("the more words you know, the less time and help you get", () => {
   assert.ok(first.words === 2 && first.seconds > later.seconds && later.seconds > last.seconds && first.letters.length > later.letters.length);
 });
 
+// ---------- the game follows you ----------
+
+// Somebody who needs so many seconds for each word, for `count` words that usually give `usual` seconds
+const plays = (nerve, needs, usual, count) => Array.from({ length: count }, () => {
+  const time = nerve.seconds(usual);
+  needs < time ? nerve.right(1 - needs / time) : nerve.miss();
+  return time;
+});
+
+test("a quick player soon has very little time, and a slow one never has less than they need", () => {
+  const quick = plays(new Nerve(), 1.8, 10, 4).concat(plays(new Nerve(4), 1.8, 8, 7));
+  assert.deepEqual([quick[0], quick.at(-1) < 4], [10, true]);
+  assert.ok(quick.every((s, i) => !i || s <= quick[i - 1]), "the time never grows while you are quick");
+  for (const needs of [4, 5, 6]) {
+    const nerve = new Nerve(), times = [...plays(nerve, needs, 10, 4), ...plays(nerve, needs, 8, 7), ...plays(nerve, needs, 7, 6)], lost = times.filter((time) => time <= needs).length;
+    assert.ok(lost <= 3 && times.every((time) => time > 4.4), `${needs} seconds for a word: ${lost} lost of ${times.length}`);
+  }
+  assert.ok(Math.min(...plays(new Nerve(7), 1, 5, 9)) >= 3, "nobody has to be quicker than this");
+});
+
+test("a miss gives you more time for the next word, and takes your streak away", () => {
+  const nerve = new Nerve();
+  plays(nerve, 1.5, 8, 6);
+  const before = nerve.seconds(8);
+  assert.equal(nerve.times, 3);
+  nerve.miss();
+  assert.ok(nerve.seconds(8) > before + 1);
+  assert.equal(nerve.times, 1);
+  for (let i = 0; i < 9; i++) nerve.miss();
+  assert.ok(nerve.seconds(8) < 9.2, "but never all the time in the world");
+});
+
+test("the third, the sixth and the tenth right word in a row make your points count more", () => {
+  const nerve = new Nerve(), more = Array.from({ length: 12 }, () => nerve.right(0.5));
+  assert.deepEqual(more.flatMap((yes, i) => (yes ? [i + 1] : [])), [3, 6, 10]);
+  assert.deepEqual([nerve.times, points(1, true, nerve.times), points(1, false)], [4, 800, 100]);
+});
+
+test("the letters help beginners, and leave when it is hot", () => {
+  assert.deepEqual([0, 1, 2, 3.5, 4, 6].map((heat) => new Nerve(heat).letters([0.4, 0.75]).length), [2, 2, 1, 1, 0, 0]);
+});
+
+test("the aliens swallow one after the other, and sooner when you are hot", () => {
+  const calm = new Nerve().raid(), hot = new Nerve(7).raid();
+  assert.deepEqual([calm[0], hot[0]], [9, 5]);
+  for (const times of [calm, hot]) assert.ok(times.every((s, i) => !i || s - times[i - 1] >= 2.2));
+  assert.ok(calm.every((s, i) => s > hot[i]) && Math.max(...new Nerve(-1).raid()) < 20);
+});
+
+test("a hot player gets the hardest story that they have heard least", () => {
+  const ids = Object.keys(tales), route = ride(ids, {}, true), next = harder(route, tales, { crow: 1 });
+  assert.deepEqual(next.map((s) => s.tale), ["crow", "khichdi", "tortoise"]);
+  assert.deepEqual([next[2].dream, next[1].pairs, route[1].tale], [true, 1, "lion"]);
+  assert.equal(harder(route, tales, { crow: 1, khichdi: 1, dadi: 1 })[1].tale, "tortoise", "not one they have just heard");
+  const three = Object.fromEntries(["crow", "lion", "tortoise"].map((id) => [id, tales[id]]));
+  assert.deepEqual(harder(ride(Object.keys(three), {}, true), three, { crow: 1 }).map((s) => s.tale), ["crow", "tortoise", "lion"], "in the other languages too");
+});
+
+test("the hard words are there in every language, and come first in a new story when you are hot", () => {
+  for (const file of readdirSync(new URL("../data/tales", import.meta.url))) {
+    const old = JSON.parse(readFileSync(new URL(`../data/tales/${file}`, import.meta.url))).flatMap((t) => t.lines.flatMap((l) => [...l.matchAll(/\|([^}]+)\}/g)].map((m) => m[1]))), more = readFileSync(new URL(`../data/more/${file}`, import.meta.url), "utf-8");
+    assert.ok(HARD.filter((w) => old.includes(w) || more.includes(`"${w}"`)).length >= 23, file);
+  }
+  const every = Object.fromEntries(["water", "king", "justice", "song", "courage"].map((w) => [w, [w]]));
+  for (let i = 0; i < 20; i++) assert.deepEqual(wishes([], new Set(), every, Math.random, true).new.slice(0, 2).sort(), ["courage", "justice"]);
+});
+
 test("every word of a new story is asked", () => {
   const story = { id: "new", accepts: { king: ["बादशाह"], song: ["गाना"] }, pure: [], lines: [[{ text: "एक" }, { text: "बादशाह", english: "king" }], [{ text: "रात" }], [{ text: "गाना", english: "song" }]] };
   const lines = pick(story, fresh(story, 0));
@@ -255,13 +322,15 @@ test("a link holds the whole ride, and a friend gets the same words", () => {
 
 test("the aliens come at the same moment for a friend, and take the same four words", () => {
   const accepts = Object.assign({}, ...Object.values(tales).map((tale) => tale.accepts));
-  for (let i = 0; i < 60; i++) {
-    const mine = played(), level = 1 + (i % 2), line = 2 + (i % 5), before = mine.words.filter((w) => w.stop < level), four = fourWords(before.map((w) => w.english), before.filter((w) => w.saved).map((w) => w.english), accepts);
+  for (let i = 0; i < 80; i++) {
+    const hard = i % 4 > 1, mine = played(), level = 1 + (i % 2), line = 2 + (i % 5), before = mine.words.filter((w) => w.stop < level), four = fourWords(before.map((w) => w.english), before.filter((w) => w.saved).map((w) => w.english), accepts, hard);
     assert.equal(new Set(four).size, 4);
-    assert.ok(four.filter((w) => !before.find((b) => b.english === w).saved).length >= 2, "two you missed come first");
-    const theirs = read(write({ ...mine, raid: { level, line, points: 321 } }, tales), tales), first = theirs.stops.slice(0, level), quiet = read(write(mine, tales), tales);
-    assert.deepEqual([theirs.visit, theirs.byVoice, quiet.visit], [{ level, line }, true, null]);
-    assert.deepEqual(fourWords(first.flatMap((s) => s.asked), first.flatMap((s) => gotAt(s, tales[s.tale].accepts)), accepts), four);
+    const asked = (w) => before.find((b) => b.english === w);
+    if (hard) assert.ok(four.slice(2).every((w) => !asked(w) && HARD.includes(w)) && four.slice(0, 2).every(asked), "two from this ride first, and then two hard ones");
+    else assert.ok(four.filter((w) => !asked(w).saved).length >= 2, "two you missed are among them");
+    const theirs = read(write({ ...mine, raid: { level, line, hard, points: 321 } }, tales), tales), first = theirs.stops.slice(0, level), quiet = read(write(mine, tales), tales);
+    assert.deepEqual([theirs.visit, theirs.byVoice, quiet.visit], [{ level, line, hard }, true, null]);
+    assert.deepEqual(fourWords(first.flatMap((s) => s.asked), first.flatMap((s) => gotAt(s, tales[s.tale].accepts)), accepts, theirs.visit.hard), four);
     assert.deepEqual([1, 2, 3].map((n) => total(theirs, n) - total(quiet, n)), [0, level === 1 ? 321 : 0, 321], "they count for the stop where they came");
   }
   assert.equal(fourWords(["help", "aid", "a", "b", "c", "nothing"], ["help"], { help: ["मदद"], aid: ["सहायता", "मदद"], a: ["1"], b: ["2"], c: ["3"] }).length, 4, "never two with the same answer");
@@ -276,7 +345,7 @@ test("everybody meets the aliens early in the second story, and after that nobod
 
 test("a link that somebody changed is no challenge", () => {
   const link = write(played(), tales), bits = link.split(".");
-  const bad = [null, "", "v", "x" + link.slice(1), bits.slice(0, -1).join("."), link + ".crow.1.1.1.crow.1.1.1", link.replace("crow", "constructor"), link.replace("crow", "cow"), link.replace("v.", "v3."), link.replace("v.", "v30."), link.replace("v.", "v11."), ["v", "crow", "0", "0", "1"].join("."), ["v", "crow", "1", "1", "zzzzz"].join("."), ["v", "crow", "1", "-1", "5"].join("."), ["v", "n3", "abc", "1", "5"].join(".")];
+  const bad = [null, "", "v", "x" + link.slice(1), bits.slice(0, -1).join("."), link + ".crow.1.1.1.crow.1.1.1", link.replace("crow", "constructor"), link.replace("crow", "cow"), link.replace("v.", "v3."), link.replace("v.", "v30."), link.replace("v.", "v11."), link.replace("v.", "vh."), link.replace("v.", "v12x."), ["v", "crow", "0", "0", "1"].join("."), ["v", "crow", "1", "1", "zzzzz"].join("."), ["v", "crow", "1", "-1", "5"].join("."), ["v", "n3", "abc", "1", "5"].join(".")];
   for (const text of bad) assert.equal(read(text, tales), null, String(text));
   const { route, words } = played();
   assert.equal(write({ byVoice: true, route: [fresh({ ...dreamt, pass: "" }, 0)], words }, tales), null, "a story that cannot travel");

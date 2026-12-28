@@ -98,6 +98,16 @@ export class Sound {
     this.tone(1500, 0.22, { type: "square", loud: 0.05, slide: 0.12 });
     [12, 16, 19].forEach((note, i) => this.tone(587 * 2 ** (note / 12), 0.3, { type: "triangle", loud: 0.09, after: 0.05 + i * 0.05 }));
   }
+  // The ship swallows somebody.
+  gulp() {
+    this.tone(520, 0.34, { type: "triangle", loud: 0.2, slide: 0.3 });
+    this.tone(110, 0.16, { loud: 0.3, slide: 2.4, after: 0.36 });
+    this.hiss(0.12, { pitch: 300, loud: 0.5, type: "lowpass", after: 0.36 });
+  }
+  // Your points start to count more.
+  more(times) {
+    for (let i = 0; i < times + 1; i++) this.tone(440 * 2 ** ((i * 4 + times) / 12), 0.22, { type: "square", loud: 0.05, after: 0.3 + i * 0.07 });
+  }
   away() {
     this.tone(300, 1, { loud: 0.14, slide: 6, hold: 0.6 });
     this.hiss(0.8, { pitch: 500, sharp: 0.6, loud: 0.4, slide: 5 });
