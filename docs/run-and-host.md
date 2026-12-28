@@ -12,7 +12,7 @@ bash run.sh
 
 It sets itself up, asks for your key once, and opens the game. The key stays in `.env`, which Git ignores.
 
-Dadi and the announcer have 1,470 lines in the ten languages, all recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
+Dadi and the announcer have 1,480 lines in the ten languages, all recorded with Bulbul v4 Flash and kept in `web/voice`. If you change a story, the new lines are spoken the first time they are needed. This records all the missing ones at once, in `recordings/voice`:
 
 ```bash
 .venv/bin/python -m server.voice

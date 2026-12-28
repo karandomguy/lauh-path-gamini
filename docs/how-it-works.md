@@ -14,6 +14,14 @@ When the aliens come, four words are open at once, and people say them in one br
 
 The microphone only sends sound while a word is waiting. If the connection breaks in the middle of a story, the game goes on with taps.
 
+Prism is generous, and once it let हार्डवर्क pass as “hard work”. So a word with exactly the consonants of the English one is never sent to Prism. It is English in Indian letters, and the game says so (`server/match.py`).
+
+## How does the game know how hard to be?
+
+It keeps one number, the heat, and your answers move it (`Nerve` in `web/game/levels.js`). An answer with more than half of the time left makes it hotter, a slow one leaves it alone, and a miss cools it down a lot. Every step takes 12 percent off the time for the next word, but nobody gets less than 3 seconds. So somebody who needs 6 seconds for a word ends up with about 7, and somebody who needs 2 ends up with 3.
+
+The heat also decides how many letters you are shown, how late they come, how hard the next story is, and whether the aliens bring words that you have not met in this ride. All of it happens in your browser.
+
 ## Where does a new story come from?
 
 The browser remembers the words you missed. When the second story ends, it sends the last five, and words you have not met. Then, in `server/story.py`:
@@ -29,7 +37,7 @@ Your answers are judged by our own lists and Prism, as in the other stories. You
 
 ## How does a ride fit into a link?
 
-`?lang=hi&beat=v13.crow.1b.f.go.lion.3j.2n.rs.n0.….f.b4` is a whole ride, played by voice, with the aliens in the second story before its fourth line. For each stop it has the story, the words that Dadi said in English, the ones you got and your points. Each word is one bit, so a stop takes about ten letters (`web/game/challenge.js`).
+`?lang=hi&beat=v13h.crow.1b.f.go.lion.3j.2n.rs.n0.….f.b4` is a whole ride, played by voice, with the aliens in the second story before its fourth line, and with hard words. For each stop it has the story, the words that Dadi said in English, the ones you got and your points. Each word is one bit, so a stop takes about ten letters (`web/game/challenge.js`).
 
 A new story is not in our files, and we keep none. So it travels in the link too, packed into about 290 letters. The packer knows our words and old stories, and only writes down what is different. The server signs it, because Bulbul reads out whatever is in there, and Dadi should read nobody's stories but her own. When your friend plays, the server checks the signature, has the story spoken again and forgets it (`server/story.py`).
 
