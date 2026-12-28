@@ -6,10 +6,10 @@ from types import SimpleNamespace as Thing
 import pytest
 
 from server.english import LATIN, plain
-from server.match import alike, borrowed, contains, plain_words
+from server.match import alike, borrowed, contains, plain_words, surely_borrowed
 from server.quiz import Quiz
 from server.saaras import Heard, Word
-from server.tale import MEANING, languages, screen_text, tales
+from server.tale import MEANING, languages, screen_text, tales, words
 from server.voice import READY, script
 
 TALES, SCRIPT = tales("hi-IN"), script("hi-IN")
@@ -134,6 +134,15 @@ def test_borrowed_words_are_told_from_our_own():
     assert [own for own, means in borrowed_ones.items() if not borrowed(own, means)] == []
     assert [own for own, means in our_own.items() if borrowed(own, means)] == []
     assert answers("crow", {0: "water"}, ("दाढ़", True)) == [("wrong", "दाढ़", "teeth")], "it sounds a bit like teeth, but it is on our list"
+
+
+def test_prism_is_not_asked_about_english_in_indian_letters():
+    # From a real game on 28 December: Prism said that हार्डवर्क means “hard work”, and the aliens let Sharma ji go.
+    yes = FakeClient(same={"hard work": "हार्डवर्क", "garden": "गार्डन"}, means={"हार्डवर्क": "hard work", "गार्डन": "garden"})
+    assert answers("crow", {0: "hard work"}, ("हार्डवर्क", True), client=yes) == [("english", "हार्डवर्क")]
+    assert raid({5: "hard work", 6: "garden", 7: "water"}, (0, "हार्डवर्क पानी", True), client=yes) == [("right", "पानी"), ("english", "हार्डवर्क")]
+    close = {own for language in languages() for english, owns in words(language).items() for own in owns if surely_borrowed(own, english)}
+    assert close == {"ಮಾರುಕಟ್ಟೆ", "అదృష్టం"}, "only two of our own words sound so much like English, and they count before Prism is asked"
 
 
 def test_dadis_own_english_is_not_an_answer():

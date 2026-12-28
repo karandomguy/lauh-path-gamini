@@ -82,14 +82,23 @@ INDIAN = str.maketrans({letter: bone for bone, letters in BONES.items() for lett
 LATIN = [("sh", "S"), ("ch", "C"), ("dg", "C"), ("th", "T"), ("ph", "P"), ("ck", "K"), ("gh", ""), (r"c(?=[eiy])", "S"), (r"g(?=[ei])", "C"), ("[jz]", "C"), ("x", "KS"), ("[ckgq]", "K"), ("[td]", "T"), ("[pbf]", "P"), ("s", "S"), ("n", "N"), ("m", "M"), ("r", "R"), ("l", "L"), ("[vw]", "V"), ("h", "H")]
 
 
-def borrowed(own: str, english: str) -> bool:
-    """True if this is only the English word in Indian letters, such as गार्डन."""
-    a = re.sub("[^A-Z]", "", devanagari(plain(own)).translate(INDIAN))
-    b = english.lower()
+def bones(own: str, english: str) -> tuple[str, str]:
+    a, b = devanagari(plain(own)).translate(INDIAN), english.lower()
     for letters, bone in LATIN:
         b = re.sub(letters, bone, b)
-    a, b = (re.sub(r"(.)\1+", r"\1", re.sub("[^A-Z]", "", bones)) for bones in (a, b))
+    return tuple(re.sub(r"(.)\1+", r"\1", re.sub("[^A-Z]", "", word)) for word in (a, b))
+
+
+def borrowed(own: str, english: str) -> bool:
+    """True if this is only the English word in Indian letters, such as गार्डन. Our own words can come close: দাঁত is teeth."""
+    a, b = bones(own, english)
     return bool(a and b) and SequenceMatcher(None, a, b).ratio() >= 0.75
+
+
+def surely_borrowed(own: str, english: str) -> bool:
+    """The same, but only if nothing at all is different."""
+    a, b = bones(own, english)
+    return a == b and len(a) >= 4
 
 
 def nearest(said: str, listed: list[str]) -> str | None:

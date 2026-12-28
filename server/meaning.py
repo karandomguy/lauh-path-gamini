@@ -17,7 +17,7 @@ from sarvamai import AsyncSarvamAI
 
 from . import diary
 from .english import plain
-from .match import borrowed
+from .match import borrowed, surely_borrowed
 from .tale import screen_text, words
 
 ASK = (
@@ -33,7 +33,7 @@ CRITERIA = {
 
 async def same_meaning(client: AsyncSarvamAI, english: str, own: list[str], sentence: str = "") -> dict[str, float]:
     """How sure Prism is about each word, from 0 to 1."""
-    ask = [w for w in own if plain(w) != plain(english)]
+    ask = [w for w in own if plain(w) != plain(english) and not surely_borrowed(w, english)]  # Prism once let हार्डवर्क pass as “hard work”
     if not ask:
         return dict.fromkeys(own, 0.0)
     more, state = (IN_SENTENCE, {"english_word": english, "sentence": sentence}) if sentence else ("", {"english_word": english})
