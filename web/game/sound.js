@@ -86,6 +86,22 @@ export class Sound {
     for (const pitch of [466, 587, 698]) for (const [part, loud] of [[1, 0.09], [1.006, 0.07], [2, 0.03]]) this.tone(pitch * part, length, { type: "triangle", loud, slide: 1.03, hold: 0.7 });
     this.hiss(length, { pitch: 1700, sharp: 0.6, loud: 0.12 });
   }
+  // The ship comes closer, humming like a musical saw.
+  ship() {
+    for (let i = 0; i < 6; i++) this.tone(i % 2 ? 760 : 420, 0.3, { loud: 0.12, slide: i % 2 ? 0.55 : 1.8, after: i * 0.27, hold: 0.8 });
+    this.tone(70, 1.8, { type: "sawtooth", loud: 0.07, slide: 1.6, hold: 0.8 });
+  }
+  beam() {
+    for (const pitch of [160, 163, 321]) this.tone(pitch, 1.2, { type: "sawtooth", loud: 0.05, slide: 3.2, hold: 0.7 });
+  }
+  zap() {
+    this.tone(1500, 0.22, { type: "square", loud: 0.05, slide: 0.12 });
+    [12, 16, 19].forEach((note, i) => this.tone(587 * 2 ** (note / 12), 0.3, { type: "triangle", loud: 0.09, after: 0.05 + i * 0.05 }));
+  }
+  away() {
+    this.tone(300, 1, { loud: 0.14, slide: 6, hold: 0.6 });
+    this.hiss(0.8, { pitch: 500, sharp: 0.6, loud: 0.4, slide: 5 });
+  }
   // A small tune for coming home, on the five notes of raga Bhupali.
   home() {
     [[4, 0], [7, 0.2], [9, 0.4], [12, 0.6], [14, 1], [16, 1.2], [14, 1.4], [12, 1.8], [9, 2.2], [12, 2.6]].forEach(([note, after]) => {

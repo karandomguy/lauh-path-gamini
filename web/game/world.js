@@ -72,6 +72,11 @@ export class World {
       wanted.scale = clamp(w / (right - left), 0.5, 1.1);
       wanted.x = left - Math.max(0, (w / wanted.scale - (right - left)) / 2);
       wanted.deck = narrow ? h * 0.44 : Math.max(h * 0.44, 345); // the announcer's board needs the top
+    } else if (scene === "raid") {
+      // The train below and the ship above it
+      wanted.scale = narrow ? w / 1010 : clamp(w / 1590, 0.5, 0.95);
+      wanted.x = track.front - (w * (narrow ? 0.93 : 0.64)) / wanted.scale;
+      wanted.deck = h * (narrow ? 0.62 : 0.77);
     } else if (scene === "platform") {
       wanted.scale = narrow ? 0.42 : clamp((w * share) / (track.length + 50), 0.46, 0.95);
       wanted.x = track.front - (w * (narrow ? 0.84 : share)) / wanted.scale;
@@ -101,12 +106,17 @@ export class World {
     this.people[who].mood = who === "chintu" ? "cheer" : "cry"; // he has always wanted to do this
     this.shake = 1;
   }
-  // A lost passenger comes back down onto the end of the train.
-  land(who) {
-    const back = { who, y: -760 };
+  // A lost passenger comes back down onto the end of the train, from far above or from a place on the screen.
+  land(who, x = null, y = null) {
+    const back = { who, y: -760, off: 0 };
+    if (x !== null) Object.assign(back, { x: this.view.x + x / this.view.scale, y: Math.min(-60, (y - this.deck) / this.view.scale) });
     this.landing.push(back);
     this.people[who].mood = "cheer";
-    return back;
+  }
+  // Sparks from a place on the screen
+  burst(x, y, colours, count) {
+    const { view, deck } = this;
+    for (let i = 0; i < count; i++) this.sparks.push({ x: view.x + x / view.scale, y: (y - deck) / view.scale, vx: (Math.random() - 0.5) * 620, vy: -340 + Math.random() * 520, size: 3 + Math.random() * 6, life: 0.4 + Math.random() * 0.7, colour: colours[i % colours.length] });
   }
   steam(track) {
     for (let i = 0; i < 7; i++) this.puffs.push({ x: track.front - 34, y: -140 - i * 12, size: 12 + i * 2, grow: 26, age: 0, drift: i / 7 });
@@ -153,8 +163,13 @@ export class World {
       f.y += f.vy * dt;
     }
     this.fallen = this.fallen.filter((f) => f.y < 1100);
-    for (const l of this.landing) l.y = Math.min(0, l.y + Math.max(90, -l.y * 1.5) * dt);
-    this.landing = this.landing.filter((l) => l.y < 0);
+    this.landing.forEach((l, i) => {
+      const seat = track.front - track.length - COACH * (i + 0.5);
+      if (l.x !== undefined) (l.off = l.x - seat), delete l.x;
+      l.off *= Math.exp(-dt * 1.9);
+      l.y = Math.min(0, l.y + Math.max(90, -l.y * 1.5) * dt);
+    });
+    while (this.landing[0]?.y === 0) track.coaches.push(this.landing.shift().who);
     for (const f of this.floats) (f.age += dt), (f.y -= dt * 90);
     this.floats = this.floats.filter((f) => f.age < 1.5);
   }
@@ -383,9 +398,9 @@ export class World {
       coach(c, this.people[f.who], 0, t, 0.6);
       c.restore();
     }
-    for (const { who, y } of this.landing) {
+    for (const [i, { who, y, off }] of this.landing.entries()) {
       c.save();
-      c.translate(track.front - track.length - COACH / 2, y - 49);
+      c.translate(track.front - track.length - COACH * (i + 0.5) + off, y - 49);
       c.rotate(Math.sin(t * 2.4) * 0.07 * clamp(-y / 200));
       parachute(c, clamp(-y / 60));
       c.translate(0, 40);

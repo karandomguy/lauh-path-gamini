@@ -2,7 +2,7 @@
 // and Dadi showing off her English.
 import { INK, box, clamp, line, oval } from "./pen.js";
 import { text } from "./text.js";
-import { FAMILY } from "./track.js";
+import { COACH, ENGINE, FAMILY } from "./track.js";
 
 const RED = "#c9301f";
 
@@ -75,9 +75,8 @@ export function hud(c, world, track, { score, beat, route }, t) {
   c.fillText(goal, sx, below);
 }
 
-// The edges of the picture turn red as the time runs out.
-export function danger(c, { w, h }, track, t) {
-  const { crack } = track, left = crack ? track.left(crack) : 1;
+// The edges of the picture turn red as the time runs out. `left` goes from 1 to 0.
+export function danger(c, { w, h }, left, t) {
   if (left > 0.42) return;
   const edge = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.42, w / 2, h / 2, Math.hypot(w, h) * 0.56);
   edge.addColorStop(0, "rgba(200, 20, 10, 0)");
@@ -86,7 +85,7 @@ export function danger(c, { w, h }, track, t) {
   c.fillRect(0, 0, w, h);
 }
 
-function bubble(c, px, py, text, size, font, ink, pop, left = false) {
+export function bubble(c, px, py, text, size, font, ink, pop, left = false) {
   c.save();
   c.translate(px, py);
   c.scale(pop, pop);
@@ -120,12 +119,12 @@ export function farewell(c, world) {
   }
 }
 
-// What somebody on the train says, now and then: { who, x, words, since }
+// What somebody on the train says, now and then: { who, words, since }
 export function chat(c, world, track) {
   const { chat } = world, age = chat ? track.now - chat.since : 9, long = chat?.long ?? 2;
   if (age > long) return;
-  const size = world.narrow ? 17 : 25, [px, py] = world.place(chat.x + 12, -142);
-  bubble(c, px, py, chat.words, size, `700 ${size}px 'Baloo 2'`, INK, age < 0.16 ? (age / 0.16) * 1.1 : 1 - clamp((age - long + 0.2) / 0.2));
+  const seat = track.front - ENGINE - COACH * (track.coaches.indexOf(chat.who) + 0.5), size = world.narrow ? 17 : 25, [px, py] = world.place(seat + 12, -142);
+  bubble(c, px, py, chat.words, size, `700 ${size}px 'Baloo 2'`, INK, age < 0.16 ? (age / 0.16) * 1.1 : 1 - clamp((age - long + 0.2) / 0.2), px > world.w * 0.6);
 }
 
 // Dadi's favourite moment: { english, since }

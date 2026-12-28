@@ -8,13 +8,13 @@ const HOW = { v: true, t: false }; // by voice or with taps
 const number = (text) => (/^[0-9a-z]{1,7}$/.test(text) ? parseInt(text, 36) : NaN);
 // Some of these words as one number. Each word is a bit.
 const pack = (all, some) => all.reduce((sum, word, i) => sum + (some.includes(word) ? 2 ** i : 0), 0).toString(36);
-export const unpack = (all, bits) => all.filter((_, i) => Math.floor(number(bits) / 2 ** i) % 2);
+const unpack = (all, bits) => all.filter((_, i) => Math.floor(number(bits) / 2 ** i) % 2);
 
-// What you did in a ride, or nothing if a new story in it cannot be sent
-export function write({ byVoice, route, words }, tales) {
+// What you did in a ride, or nothing if a new story in it cannot be sent. What the aliens gave you counts for the stop before the last.
+export function write({ byVoice, route, words, raid }, tales) {
   const stops = route.map(({ tale, story, pace }, n) => {
     const here = words.filter((w) => w.stop === n), all = Object.keys((story ?? tales[tale]).accepts), list = (some) => pack(all, some.map((w) => w.english));
-    return [story ? `n${pace}` : tale, story ? story.pass : list(here), list(here.filter((w) => w.saved)), here.reduce((sum, w) => sum + w.points, 0).toString(36)];
+    return [story ? `n${pace}` : tale, story ? story.pass : list(here), list(here.filter((w) => w.saved)), here.reduce((sum, w) => sum + w.points, n === 1 ? raid?.points ?? 0 : 0).toString(36)];
   });
   return stops.every(([, what]) => what) ? [byVoice ? "v" : "t", ...stops.flat()].join(".") : null;
 }
@@ -31,6 +31,9 @@ export function read(text, tales) {
   }
   return { byVoice: HOW[how], stops };
 }
+
+// The words your friend got at a stop. `accepts` are all the words of that story.
+export const gotAt = ({ saved }, accepts) => unpack(Object.keys(accepts), saved);
 
 export const total = ({ stops }, upTo = stops.length) => stops.slice(0, upTo).reduce((sum, { points }) => sum + points, 0);
 

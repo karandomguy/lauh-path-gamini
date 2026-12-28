@@ -97,7 +97,7 @@ export const ear = {
 // ---------- boards ----------
 
 export function banner(own = "", english = "") {
-  $("banner").hidden = !own;
+  $("banner").hidden = !own && !english;
   $("banner").replaceChildren(...both(own, english));
 }
 

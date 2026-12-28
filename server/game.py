@@ -24,10 +24,11 @@ router = APIRouter()
 
 
 @router.websocket("/ws/tale")
-async def tale(browser: WebSocket, id: str, language: str = "hi-IN", words: str = "") -> None:
+async def tale(browser: WebSocket, id: str, language: str = "hi-IN", words: str = "", also: str = "") -> None:
     """One of Dadi's stories. We listen for the player's own words, and only while one is wanted.
 
-    We keep no new stories. The browser has its own, so it tells us which words to expect, and then the lines."""
+    We keep no new stories. The browser has its own, so it tells us which words to expect, and then the lines.
+    `also` are words from the story before, because the aliens may ask for them again."""
     known = every_word(language) if language in languages() else {}
     if id == "new":
         story = retell(language, [f"{{{known[w][0]}|{w}}}" for w in words.split(",")[:8] if w in known]) if known else None
@@ -37,7 +38,8 @@ async def tale(browser: WebSocket, id: str, language: str = "hi-IN", words: str 
         return await browser.close(4404)
     client = sarvam_or_none()
     quiz = Quiz(story, client, language)
-    best_first = [own for rank in range(12) for accepts in story.accepts.values() for own in accepts[rank : rank + 1]]
+    listed = [*story.accepts.values(), *(known[w] for w in also.split(",")[:8] if w in known and w not in story.accepts)]
+    best_first = [own for rank in range(12) for accepts in listed for own in accepts[rank : rank + 1]]
 
     async def note(message: dict, ear: Listener) -> None:
         match message.get("type"):
@@ -46,6 +48,9 @@ async def tale(browser: WebSocket, id: str, language: str = "hi-IN", words: str 
             case "ask":
                 quiz.ask(int(message["id"]), str(message["english"]))
                 diary.write("ask", english=message["english"])
+            case "aliens":
+                quiz.aliens({int(w["id"]): str(w["english"]) for w in message.get("words", [])[:4]})
+                diary.write("aliens", words=", ".join(q.english for q in quiz.waiting.values()))
             case "lost":
                 quiz.lost(int(message["id"]))
                 diary.write("too late", id=message["id"])

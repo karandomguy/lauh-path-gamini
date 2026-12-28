@@ -156,6 +156,36 @@ def test_the_rest_of_a_right_answer_is_not_called_wrong():
     assert asyncio.run(run()) == ["right", "wrong", "right"], "only रसोई was wrong"
 
 
+def raid(asked: dict[int, str], *said, client=None) -> list[tuple]:
+    async def run():
+        quiz = Quiz(TALES["lion"], client or FakeClient())
+        quiz.aliens(asked)
+        for piece, text, final in said:
+            quiz.hear(Heard(final, piece, [Word(w) for w in text.split()]))
+            while quiz.helpers:
+                await asyncio.gather(*quiz.helpers)
+        return [(n["type"], n.get("own") or n.get("text")) for n in (quiz.events.get_nowait() for _ in range(quiz.events.qsize())) if n["type"] != "heard"]
+
+    return asyncio.run(run())
+
+
+FOUR = {5: "king", 6: "forest", 7: "idea", 8: "water"}  # from three different stories and the longer list
+
+
+def test_the_aliens_want_four_words_in_any_order_even_in_one_breath():
+    owns = [("right", "जंगल"), ("right", "पानी"), ("right", "राजा")]
+    assert raid(FOUR, (0, "जंगल", False), (0, "जंगल पा", False), (0, "जंगल पानी", False), (0, "जंगल पानी राजा", True)) == owns, "a half-heard word is not used up"
+    assert raid(FOUR, (0, "जंगल पानी", True), (1, "राजा", False)) == owns
+
+
+def test_a_wrong_word_in_a_hurry_is_told_apart_from_the_right_ones():
+    client = FakeClient(same={"idea": "सूझबूझ"}, means={"मटका": "earthen pot"})
+    assert raid(FOUR, (0, "जंगल मटका पानी", True), client=client) == [("right", "जंगल"), ("right", "पानी"), ("wrong", "मटका")]
+    assert raid(FOUR, (0, "जंगल सूझबूझ", True), client=client) == [("right", "जंगल"), ("right", "सूझबूझ")]
+    assert raid(FOUR, (0, "जंगल water", True)) == [("right", "जंगल"), ("english", "water")]
+    assert raid({5: "nonsense"}, (0, "जंगल", True)) == [], "only words that the game knows"
+
+
 def test_nothing_counts_when_no_word_is_wanted():
     assert answers("crow", {}, ("उपाय", True)) == [] and answers("crow", {0: "forest"}, ("जंगल", True)) == []
 

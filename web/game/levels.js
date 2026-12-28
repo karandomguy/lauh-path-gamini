@@ -60,6 +60,19 @@ export function pick(tale, level, met = new Set(), random = Math.random) {
   });
 }
 
+// The four words that the aliens hold on to, all from this ride: two you missed, if there are any, and others. The same
+// ride always gives the same four, so a friend gets them too.
+const place = (word) => [...word].reduce((n, letter) => (n * 31 + letter.charCodeAt(0)) % 9973, 7);
+export const RAID = [18, 14, 11]; // seconds, for each pace
+export function fourWords(asked, saved, accepts) {
+  const words = [...new Set(asked)].filter((w) => accepts[w]).sort((a, b) => place(a) - place(b)), lost = words.filter((w) => !saved.includes(w)).slice(0, 2), four = [];
+  for (const word of [...lost, ...words]) {
+    const taken = four.some((other) => other === word || accepts[other].some((own) => accepts[word].includes(own)));
+    if (!taken && four.length < 4) four.push(word);
+  }
+  return four;
+}
+
 // What a new story is made from: the last words you missed, and words you have not met. If you know them all, any will do.
 export function wishes(missed, met, every, random = Math.random) {
   const others = shuffled(Object.keys(every).filter((w) => !missed.includes(w)), random), unmet = others.filter((w) => !met.has(w));

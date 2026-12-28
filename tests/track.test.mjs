@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { sounds, spelled, syllables } from "../web/game/sounds.js";
-import { read, total, unpack, write } from "../web/game/challenge.js";
+import { gotAt, read, total, write } from "../web/game/challenge.js";
 import { Yours } from "../web/game/yours.js";
-import { STOPS, choices, fresh, paceFor, pick, points, purest, ride, sameRide, stop, wishes } from "../web/game/levels.js";
+import { fourWords, STOPS, choices, fresh, paceFor, pick, points, purest, ride, sameRide, stop, wishes } from "../web/game/levels.js";
 import { evenly, timing } from "../web/game/timing.js";
 import { FAMILY, Track } from "../web/game/track.js";
 import { voiceFinder } from "../web/mic.js";
@@ -245,12 +245,26 @@ test("a link holds the whole ride, and a friend gets the same words", () => {
     for (const n of [0, 1]) {
       const all = mine.words.filter((w) => w.stop === n), again = asked(pick(tales[route[n].tale], route[n])).flat();
       assert.deepEqual(again.sort(), all.map((w) => w.english).sort());
-      assert.deepEqual(unpack(theirs.stops[n].asked, theirs.stops[n].saved).length <= all.length, true);
+      assert.deepEqual(gotAt(theirs.stops[n], tales[route[n].tale].accepts).sort(), all.filter((w) => w.saved).map((w) => w.english).sort(), "the ticks on the ticket");
       assert.deepEqual([route[n].seconds, route[n].first], [mine.route[n].seconds, mine.route[n].first]);
     }
     assert.ok(route[2].dream && route[2].theirs.pass === "Abc-_9" && route[2].theirs.pace === 1);
-    assert.deepEqual(unpack(Object.keys(dreamt.accepts), theirs.stops[2].saved), ["king", "rain"]);
+    assert.deepEqual(gotAt(theirs.stops[2], dreamt.accepts), ["king", "rain"]);
   }
+});
+
+test("the aliens take the same four words from you and from a friend", () => {
+  const accepts = Object.assign({}, ...Object.values(tales).map((tale) => tale.accepts));
+  for (let i = 0; i < 50; i++) {
+    const mine = played(), before = mine.words.filter((w) => w.stop < 2), four = fourWords(before.map((w) => w.english), before.filter((w) => w.saved).map((w) => w.english), accepts);
+    assert.equal(new Set(four).size, 4);
+    assert.equal(four.filter((w) => !before.find((b) => b.english === w).saved).length >= 2, true, "two you missed come first");
+    const theirs = read(write({ ...mine, raid: { points: 321 } }, tales), tales), first = theirs.stops.slice(0, 2);
+    assert.deepEqual(fourWords(first.flatMap((s) => s.asked), first.flatMap((s) => gotAt(s, tales[s.tale].accepts)), accepts), four);
+    assert.equal(total(theirs) - total(read(write(mine, tales), tales)), 321);
+    assert.equal(total(theirs, 1), before.filter((w) => w.stop === 0).reduce((sum, w) => sum + w.points, 0), "they come after the second stop");
+  }
+  assert.deepEqual(fourWords(["help", "aid", "a", "b", "c", "nothing"], ["help"], { help: ["मदद"], aid: ["सहायता", "मदद"], a: ["1"], b: ["2"], c: ["3"] }).length, 4, "never two with the same answer");
 });
 
 test("a link that somebody changed is no challenge", () => {

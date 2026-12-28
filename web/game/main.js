@@ -2,8 +2,9 @@
 // English words. She makes up the last one on the way.
 import { openMic, voiceFinder } from "../mic.js";
 import { micTrouble, openLine } from "../talk.js";
-import { read, send, total, unpack, write } from "./challenge.js";
-import { EXTRA, choices, fresh, leastHeard, paceFor, pick, points, purest, ride, sameRide, stop, wishes } from "./levels.js";
+import { Aliens } from "./aliens.js";
+import { gotAt, read, send, total, write } from "./challenge.js";
+import { EXTRA, RAID, choices, fourWords, fresh, leastHeard, paceFor, pick, points, purest, ride, sameRide, stop, wishes } from "./levels.js";
 import { hush, strip, tellAsYou } from "./clip.js";
 import { boast, chat, danger, farewell, hud } from "./overlay.js";
 import { clamp, mix } from "./pen.js";
@@ -27,7 +28,7 @@ const world = new World($("picture")), pictures = [...document.querySelectorAll(
 const far = document.body.dataset.voice; // our server, if it is not where the page is
 const onlyTaps = () => document.body.classList.contains("taps"); // no server is listening, so there is nobody to talk to
 
-let scene = "title"; // title, card, tell, ask, fall, arrive, ticket
+let scene = "title"; // title, card, tell, ask, fall, raid, arrive, ticket
 let track, stations, game = null, sound, cheerUntil = 0, loud = 0;
 let quietAt = 0; // when the line being spoken now will be over
 
@@ -50,6 +51,7 @@ const memory = {
 const met = new Set(memory.get("met", []));
 let missed = memory.get("missed", []); // the last one first
 const every = Object.assign({}, ...Object.values(tales).map((tale) => tale.accepts), more.accepts), all = Object.keys(every);
+const purestOnes = [...Object.values(tales).flatMap((tale) => tale.pure), ...more.pure];
 const dreams = () => !onlyTaps(); // Dadi needs our server to make up a story
 const rival = read(new URLSearchParams(location.search).get("beat"), tales); // the ride of a friend who sent you this link
 
@@ -131,7 +133,7 @@ async function start(byVoice, from = 0, route = newRide()) {
   document.body.classList.toggle("tapping", !byVoice);
   $("ear").classList.toggle("deaf", !byVoice);
   reset(route[from - 1]);
-  const mine = (game = { byVoice, mic, yours: byVoice ? new Yours() : null, line: null, taps: !byVoice, route, from, level: from, told: 0, letters: [], score: 0, words: [], asked: 0, openAt: 0, said: null, over: false, praise: [], meaning: [], calls: 0, did: { lines: 0, heard: 0, let: 0, explained: 0 } });
+  const mine = (game = { byVoice, mic, yours: byVoice ? new Yours() : null, line: null, taps: !byVoice, route, from, level: from, told: 0, letters: [], score: 0, words: [], raid: null, asked: 0, openAt: 0, said: null, over: false, praise: [], meaning: [], calls: 0, did: { lines: 0, heard: 0, let: 0, explained: 0 } });
   for (let i = 1; i <= 5; i++) sound.load(`praise-${i}`).then((voice) => voice && mine.praise.push(voice));
   sound.load("pure").then((voice) => (mine.pure = voice));
   try {
@@ -153,7 +155,8 @@ async function start(byVoice, from = 0, route = newRide()) {
 }
 
 // The microphone is only open while a word is waiting.
-const listening = () => !halted && ["tell", "ask"].includes(scene) && track.cracks.length > 0 && track.now > game.openAt;
+const listening = () => !halted && ((["tell", "ask"].includes(scene) && track.cracks.length > 0 && track.now > game.openAt) || captured());
+const captured = () => scene === "raid" && game.raid.opened !== null && game.raid.open.length > 0;
 
 function connect(path, onMessage, first) {
   const mine = game, call = ++mine.calls;
@@ -199,7 +202,7 @@ async function tale(mine, level) {
     task: `${text.called.dadi} will slip in ${asked.reduce((a, b) => a + b)} English words. You get ${level.seconds} seconds for each.`,
   });
   sound.load(`title-${story.id}`).then((voice) => scene === "card" && say(voice));
-  const path = `/ws/tale?${new URLSearchParams({ id: story.id, language: code, words: isNew ? Object.keys(story.accepts) : "" })}`;
+  const path = `/ws/tale?${new URLSearchParams({ id: story.id, language: code, words: isNew ? Object.keys(story.accepts) : "", also: mine.level === 1 ? askedAt(0) : "" })}`;
   const opening = game.byVoice ? connect(path, hear, isNew && { type: "story", lines: story.says }) : null; // the server has not kept a new story
   await wait(rule || isNew ? 5 : 3.6);
   await Promise.race([voices[0], wait(5)]);
@@ -215,11 +218,12 @@ async function tale(mine, level) {
     if (game.over) return;
     game.told = (i + 1) / lines.length;
   }
+  const next = mine.route[mine.level + 1];
+  if (next?.dream) mine.idea = idea(next); // while the train rolls in
+  if (mine.level === 1 && next) await aliens(mine);
   hangUp(mine);
   if (mine.level === mine.route.length - 1) mine.clip = asYou(mine); // ready by the time you see the ticket
   if (!isNew) memory.set("told", { ...memory.get("told", {}), [level.tale]: (memory.get("told", {})[level.tale] ?? 0) + 1 });
-  const next = mine.route[mine.level + 1];
-  if (next?.dream) mine.idea = idea(next); // while the train rolls in
   await pullIn(mine, stationOf(level));
 }
 
@@ -321,6 +325,7 @@ async function answers(mine, cracks, level) {
 }
 
 function offerTaps() {
+  if (scene === "raid") return offerRescue();
   const next = game.taps && track.cracks[0];
   if (!next?.own) return offer([]);
   offer(choices(game.story, next.english), (word) => {
@@ -343,6 +348,7 @@ function hear(news) {
   if (["right", "wrong", "english"].includes(news.type)) game.did.heard++;
   if (news.type === "right") return game.yours?.keep(), right(news);
   if (news.type === "wrong" && news.means) return lesson(news);
+  if (captured()) return alienNews(news);
   // While Dadi is still talking, what we hear may be her own voice from the speakers.
   if (scene !== "ask" || !track.cracks.length) return;
   if (news.type === "heard") return ear.heard(news.text);
@@ -363,6 +369,7 @@ async function lesson({ own, means, by }) {
 }
 
 function right({ id, own, by }) {
+  if (scene === "raid") return rescue({ id, own, by });
   const open = track.cracks.find((c) => c.id === id);
   if (!open) return;
   const best = bestFor(open.english), pure = own === best || game.story.pure.includes(own);
@@ -445,6 +452,120 @@ function over({ crack: missed }) {
   world.shake = 1;
 }
 
+// ---------- the aliens ----------
+
+const askedAt = (stop) => game.words.filter((w) => w.stop === stop).map((w) => w.english);
+
+// Between the second stop and the last one, everybody but Dadi is taken. All four words are open at once.
+async function aliens(mine) {
+  const stops = [0, 1], asked = stops.flatMap((n) => rival?.stops[n]?.asked ?? askedAt(n));
+  const saved = rival ? stops.flatMap((n) => gotAt(rival.stops[n], tales[rival.stops[n].tale].accepts)) : mine.words.filter((w) => w.saved).map((w) => w.english);
+  const four = fourWords(asked, saved, every);
+  if (four.length < 4) return;
+  ear.turn(null), banner(), offer([]);
+  scene = "raid";
+  mine.said = null;
+  const ship = (mine.raid = new Aliens(track, FAMILY.slice(1).map((who, i) => ({ who, id: mine.asked++, english: four[i], own: every[four[i]] }))));
+  ship.asked = asked;
+  sound.ship();
+  speaks("dadi", "What is THAT?!", 1.6);
+  await wait(1.5);
+  stay(mine);
+  ship.lift();
+  sound.beam();
+  world.shake = 0.8;
+  ship.says("Hello! Nice family. We take!", 2.2);
+  ear.turn("listen", ["Aliens! They only know English.", make("small", "", `Say each word in ${ENGLISH} to break its beam.`)]);
+  await wait(2.9);
+  stay(mine);
+  askAliens(mine);
+  ship.start(RAID[paceFor(met.size)]);
+  if (mine.byVoice) ear.turn("speak", [`Say them in ${ENGLISH}!`, make("small", "", "Any order. Be quick!")]);
+  offerTaps();
+  await until(() => !ship.open.length || ship.late);
+  stay(mine);
+  offer([]), ear.turn(null);
+  const taken = ship.open;
+  if (taken.length) await tookSome(ship, taken);
+  else {
+    await wait(0.7);
+    ship.says(`RUN! They speak ${ENGLISH}!`, 1.8);
+    sound.gold();
+    cheerUntil = track.now + 2.4;
+    await wait(1.1);
+  }
+  ship.leave();
+  sound.away();
+  await until(() => !world.landing.length);
+  await wait(taken.length ? 0.9 : 0.5);
+  stay(mine);
+  banner();
+  mine.lostHere = 1; // whoever is missing now comes back at the next stop at the earliest
+}
+
+// Time is up. You see the words, and the ship takes the others along. But nobody can stand Sharma ji for long.
+async function tookSome(ship, taken) {
+  for (const { id } of taken) game.line?.tell({ type: "lost", id });
+  ship.take();
+  ship.says("Too slow! Bye bye!", 1.5);
+  sound.lost();
+  await wait(2.1);
+  const back = [...taken].reverse().slice(0, Math.max(0, 2 - (track.coaches.length + world.landing.length - 1)));
+  if (!back.length) return;
+  const names = back.map(({ who }) => text.called[who]).join(" and ");
+  ship.says("Too much talking! Take back!", 1.8);
+  banner("", `The aliens can't stand ${names}. Back you go!`);
+  const { x, y } = ship.ship(world);
+  back.forEach(({ who }, i) => world.land(who, x - i * 60, y + 30));
+  sound.gold();
+  await wait(1.5);
+}
+
+const askAliens = (mine) => mine.line?.tell({ type: "aliens", words: mine.raid.open.map(({ id, english }) => ({ id, english })) });
+
+function alienNews(news) {
+  if (news.type === "heard") return ear.heard(news.text);
+  if (news.type === "english") ear.wrong(news.text, "is English", "The aliens understand that!");
+  if (news.type === "wrong") ear.wrong(news.own || news.text, news.means ? `means “${news.means}”` : "", "Not that one. Keep going!");
+  sound.wrong();
+}
+
+function rescue({ id, own, by }) {
+  const ship = game.raid, { left } = ship, rider = ship.free(id, own);
+  if (!rider) return;
+  const pure = own === purest({ accepts: every, pure: purestOnes }, rider.english), gained = (rider.gained = points(left, pure));
+  game.score += gained;
+  ship.points += gained;
+  if (!game.words.some((w) => w.english === rider.english && w.saved)) game.words.push({ english: rider.english, own, pure: own, saved: true, points: gained, stop: "raid" });
+  if (by) game.did.let++;
+  met.add(rider.english);
+  memory.set("met", [...met]);
+  remember(rider.english, true);
+  if (game.byVoice) ear.fly(own, ship.spot(rider, world));
+  offerTaps();
+}
+
+// Your word has reached the beam.
+function broke({ said }) {
+  sound.zap();
+  world.shake = 0.5;
+  if (game.raid.open.length) game.raid.says(`What is “${spelled(said, code)}”?!`, 1.5);
+}
+
+function offerRescue() {
+  const ship = game.raid, next = (ship.aim = (game.taps && captured() && ship.open[0]) || null);
+  if (!next) return offer([]);
+  ear.turn("tap", [`“${next.english}” in ${ENGLISH}? Quick!`]);
+  const ride = Object.fromEntries(ship.asked.map((w) => [w, every[w]]));
+  offer(choices({ accepts: ride, pure: purestOnes }, next.english), (word) => {
+    if (next.own.includes(word)) return rescue({ id: next.id, own: word }), true;
+    const [means] = Object.entries(ride).find(([, own]) => own.includes(word));
+    ear.wrong(word, `means “${means}”`, `Not “${next.english}”. Tap another one!`);
+    sound.wrong();
+    return false;
+  });
+}
+
 // ---------- platforms ----------
 
 async function pullIn(mine, [name, english]) {
@@ -460,12 +581,11 @@ async function pullIn(mine, [name, english]) {
   sound.bell(2);
   if (!game.lostHere) {
     // Nobody fell off in this level, so the last one who did may come back.
-    const who = FAMILY[track.coaches.length];
+    const who = FAMILY.find((one) => !track.coaches.includes(one));
     if (who) {
       banner(`${text.noneFell} ${text.back[who]}`, `Nobody fell off, so ${text.called[who]} is back!`);
-      const back = world.land(who);
-      await until(() => back.y >= 0);
-      track.coaches.push(who);
+      world.land(who);
+      await until(() => track.coaches.includes(who));
       sound.gold();
     } else banner(text.noneFell, `Nobody fell off!${lead()}`);
     cheerUntil = track.now + 1.8;
@@ -508,15 +628,15 @@ function finish() {
     clip: clip && strip(clip, mine.story, () => speaks("dadi", "That is you!", 3)),
     another: dreams() && !rival && (() => start(byVoice, 0, [{ day: route.at(-1).day, dream: true }])),
     challenge: won && challenge(mine),
-    rival: rival && { score: total(rival), got: rival.stops.flatMap(({ asked, saved }, n) => unpack(asked ?? Object.keys(route[n]?.story?.accepts ?? {}), saved)) },
+    rival: rival && { score: total(rival), got: rival.stops.flatMap((stop, n) => gotAt(stop, (route[n]?.story ?? tales[stop.tale])?.accepts ?? {})) },
   });
   // Dadi never gives up on you.
   if (!won) wait(1.8).then(() => game === mine && speaks("dadi", "Come, one more try!", 4));
 }
 
 // The button that sends this ride to a friend. If they sent theirs and you did better, you send yours back.
-function challenge({ byVoice, route, words, score, from }) {
-  const ride = !from && (!rival || score > total(rival)) && write({ byVoice, route, words }, tales);
+function challenge({ byVoice, route, words, score, from, raid }) {
+  const ride = !from && (!rival || score > total(rival)) && write({ byVoice, route, words, raid }, tales);
   if (!ride) return null;
   const same = "Same stories, same words.", said = rival ? `You got ${total(rival)}, I got ${score}! ${same} Your turn.` : `I got ${score} points in ${ENGLISH} on Lauh Path Gamini. ${same} Can you beat me?`;
   return () => send(said, `${location.origin}${location.pathname}?lang=${code.slice(0, 2)}&beat=${ride}`);
@@ -534,7 +654,7 @@ function helpers({ lines, heard, let: good, explained }, story) {
 }
 
 function speaks(who, words, long = 2) {
-  world.chat = { who, words, long, x: track.front - ENGINE - COACH * (track.coaches.indexOf(who) + 0.5), since: track.now };
+  world.chat = { who, words, long, since: track.now };
 }
 
 // The words you missed before and know now, and the new ones
@@ -598,6 +718,7 @@ function moods() {
     else if (scene === "fall" || scene === "ticket") person.mood = "cry";
     else if (dadi && game?.said && track.now - game.said.since < 2.6) person.mood = "proud";
     else if (dadi && scene === "tell") person.mood = "tell";
+    else if (dadi && scene === "raid") person.mood = "shout";
     else if (near) person.mood = left < 0.42 && who === last && !dadi ? "cry" : dadi && left > 0.42 ? "calm" : "worry";
     else person.mood = "calm";
   }
@@ -621,7 +742,9 @@ function halt(on) {
 async function callBack(mine) {
   mine.hungUp = false;
   mine.line = await mine.redial();
-  if (game === mine) for (const { id, english } of track.cracks) mine.line?.tell({ type: "ask", id, english });
+  if (game !== mine) return;
+  if (captured()) askAliens(mine);
+  for (const { id, english } of track.cracks) mine.line?.tell({ type: "ask", id, english });
 }
 
 function frame(now) {
@@ -637,22 +760,24 @@ function frame(now) {
   pending = pending.filter((p) => !due.includes(p));
   for (const { go } of due) go();
 
-  if (game) world.day += (mix(...game.day, scene === "ticket" || scene === "arrive" ? 1 : game.told) - world.day) * Math.min(1, real * 1.2);
+  if (game) world.day += ((scene === "raid" ? 0.8 : mix(...game.day, scene === "ticket" || scene === "arrive" ? 1 : game.told)) - world.day) * Math.min(1, real * 1.2);
   moods();
+  if (scene === "raid") game.raid.step(world, broke);
   world.voice += (clamp(game?.byVoice && listening() ? loud * 9 : 0.3) - world.voice) * Math.min(1, real * 9);
   if (scene === "ticket" && !game?.over) world.celebrate(track.coaches.length, real);
   world.move(track, real * (scene === "fall" ? SLOW : 1));
   const platform = ["title", "ticket", "arrive"].includes(scene) || (scene === "card" && !track.planks.length);
-  world.look(track, real, scene === "fall" ? "fall" : platform ? "platform" : scene === "ask" ? "ask" : "run", { title: 0.46, card: 0.5, ticket: 0.6 }[scene] ?? 0.72);
+  world.look(track, real, scene === "fall" ? "fall" : platform ? "platform" : scene === "ask" || scene === "raid" ? scene : "run", { title: 0.46, card: 0.5, ticket: 0.6 }[scene] ?? 0.72);
 
   world.draw(track, t, stations);
+  if (scene === "raid") game.raid.draw(world.c, world, t);
   chat(world.c, world, track);
   if (scene === "title") {
     drawPictures(pictures, t, solvedAt === null ? null : t - solvedAt);
     gaze();
   }
   if (game) {
-    danger(world.c, world, track, t);
+    danger(world.c, world, scene === "raid" ? (game.raid.open.length ? game.raid.left : 1) : track.crack ? track.left(track.crack) : 1, t);
     hud(world.c, world, track, { score: game.score, beat: rival && total(rival), route: { at: game.level + (scene === "arrive" || scene === "ticket" ? (game.over ? game.told : 1) : game.told), stops: game.route.length } }, t);
     if (game.said) boast(world.c, world, track, game.said);
     farewell(world.c, world);
