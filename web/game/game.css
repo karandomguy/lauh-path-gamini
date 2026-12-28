@@ -29,7 +29,9 @@ button:disabled { opacity: 0.6; }
 .board ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 0 22px; padding: 0; list-style: none; }
 .board li { position: relative; display: flex; flex-direction: column; padding: 12px 12px 10px; border-radius: 12px; background: #f3e3bb; color: var(--ink); text-align: center; }
 .board li canvas { display: block; width: 100%; aspect-ratio: 200 / 140; margin-bottom: 8px; }
-.board li b { font-size: 17px; line-height: 1.2; text-wrap: balance; }
+.board li em { font-style: normal; }
+/* Malayalam is the longest name, and it has to fit on one line too, or on two on a phone */
+.board li b { margin-inline: -6px; font-size: 16px; line-height: 1.2; text-wrap: balance; }
 #try { display: grid; grid-template-rows: 1fr 1fr; gap: 11px; width: 100%; aspect-ratio: 200 / 140; margin-bottom: 8px; padding: 3px 4px 6px; }
 #try button { min-height: 0; padding: 0 6px; border: 3px solid var(--ink); border-radius: 10px; background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 #93660a; font: 400 22px/1.15 var(--big); }
 #try button .sound { display: block; margin-top: -1px; }
@@ -58,7 +60,7 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
 .challenged #languages { display: none; }
 #own:not([hidden]) { flex: 1 1 100%; text-align: center; }
 .board .thanks { flex: 1 0 100%; color: #cdbfa8; font-size: 15px; text-align: center; }
-.board .thanks b { color: var(--gold); }
+.board .thanks b { color: var(--gold); white-space: nowrap; }
 .board .thanks { text-wrap: balance; }
 #talk small { font-size: 17px; opacity: 0.92; }
 
@@ -221,7 +223,9 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
   #languages a { padding: 2px 5px; font-size: 13.5px; text-align: center; }
   .board ol { gap: 9px; margin-bottom: 16px; }
   .board li { padding: 8px 6px 7px; }
-  .board li b { font-size: 14px; }
+  .board li b { margin-inline: 0; font-size: min(3.25vw, 14px); }
+  .board .try b { margin-inline: -5px; }
+  .idea em, .try em { display: block; }
   .board li canvas { aspect-ratio: auto; height: 82px; object-fit: contain; }
   #try { aspect-ratio: auto; height: 82px; gap: 8px; padding: 6px 1px 4px; }
   body:not(.solved) .try::after { font-size: 13px; top: -14px; padding-inline: 11px; }
@@ -257,12 +261,20 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
   #card .rule { font-size: 18px; padding-inline: 14px; }
   .note { font-size: 16px; bottom: -17px; }
   .question.pure .note { font-size: 18px; }
-  #ticket { right: 12px; }
+  #ticket { right: 12px; padding-inline: 21px; }
+  #ticket .known b { font-size: min(4.6vw, 19px); }
+  #ticket header { font-size: min(4.1vw, 17px); white-space: nowrap; }
+  #ticket header b { font-size: min(5.7vw, 25px); }
   #ticket .duel b { font-size: 46px; }
   #ticket button.big { font-size: 19px; }
   #ticket .big small { display: none; }
   #ticket td:nth-child(2) { white-space: normal; }
   #ticket tr:nth-child(n + 5) { display: none; }
+  #ticket th { font-size: 13px; }
+  #ticket td .sound { margin: 0 3px; font-size: 13px; }
+  :is(:lang(ta), :lang(ml), :lang(te), :lang(kn)) #ticket td { padding-inline: 2px; }
+  :is(:lang(ta), :lang(ml), :lang(te), :lang(kn)) #ticket td:is(:nth-child(2), :nth-child(3)) { font-size: min(3.85vw, 15px); }
+  :is(:lang(ta), :lang(ml), :lang(te), :lang(kn)) #ticket td .sound { margin: 0 2px; font-size: 12px; }
 }
 /* small phones */
 @media (max-width: 720px) and (max-height: 700px) {
@@ -283,6 +295,7 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
   #languages a { padding-inline: 6px; font-size: 14px; }
   .board ol { margin-bottom: 16px; }
   .board li { padding-block: 9px 7px; }
+  .board li b { font-size: 15px; }
   .board li canvas, #try { width: 88%; margin-inline: auto; }
   #try button { font-size: 20px; }
   .board .buttons button { min-height: 56px; }
