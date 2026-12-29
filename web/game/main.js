@@ -8,12 +8,12 @@ import { EXTRA, Nerve, between, choices, fourWords, fresh, harder, leastHeard, p
 import { hush, strip, tellAsYou } from "./clip.js";
 import { boast, chat, danger, farewell, hud, wind } from "./overlay.js";
 import { clamp, mix } from "./pen.js";
-import { drawPictures, drawUfo } from "./pictures.js";
+import { Show } from "./show.js";
 import { Sound } from "./sound.js";
 import { spelled } from "./sounds.js";
 import { ENGLISH, code, languages, more, ours, say as words, tales, text } from "./text.js";
 import { evenly, guess, timing } from "./timing.js";
-import { $, Question, announce, banner, ear, hideCard, make, offer, printTicket, showCard, trouble, whatIsIn, withSound } from "./stage.js";
+import { $, Question, announce, banner, ear, hideCard, make, offer, printTicket, showCard, trouble, whatIsIn } from "./stage.js";
 import { COACH, ENGINE, FAMILY, PLATFORM, Track } from "./track.js";
 import { WORD, World } from "./world.js";
 import { Yours } from "./yours.js";
@@ -24,7 +24,7 @@ const HOLD = 45; // Sarvam hangs up after a minute without sound, so in a long p
 
 const ruler = document.createElement("canvas").getContext("2d");
 const measure = (text) => ((ruler.font = WORD), ruler.measureText(text).width);
-const world = new World($("picture")), pictures = [...document.querySelectorAll("#title li canvas")], ufo = document.querySelector("#ufo canvas");
+const world = new World($("picture")), film = new Show(...$("film").children), lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const far = document.body.dataset.voice; // our server, if it is not where the page is
 const onlyTaps = () => document.body.classList.contains("taps"); // no server is listening, so there is nobody to talk to
 
@@ -96,6 +96,7 @@ function home(problem = "") {
   reset();
   scene = "title";
   $("title").hidden = false;
+  film.rewind();
   trouble(problem);
   if (rival) dare(), speaks("dadi", "Show them!", 5);
 }
@@ -812,8 +813,8 @@ function frame(now) {
   else if (game) sneak(world.c, world, track.now - game.sneak, t);
   chat(world.c, world, track);
   if (scene === "title") {
-    drawPictures(pictures, t, solvedAt === null ? null : t - solvedAt);
-    drawUfo(ufo, t);
+    film.draw(t, onlyTaps(), lessMotion.matches);
+    if (film.rounds) document.body.classList.add("shown"); // you have seen it all, so now the button calls you
     gaze();
   }
   if (game) {
@@ -856,27 +857,12 @@ document.addEventListener("visibilitychange", () => document.hidden && halt(true
 // ---------- the first page plays with you ----------
 
 const HELLO = { dadi: "Come, I have an idea!", mummy: "Did you eat?", chintu: "Faster, faster!", papa: "Where is my paper?", sharma: "Chai first!" };
-let solvedAt = null, pointer = null;
+let pointer = null;
 
 async function wakeSound() {
   sound ??= Object.assign(new Sound(), { voices: `voice/${code}` });
   await sound.wake();
 }
-
-// The second card is the whole game in one tap: pick the right word, and the other two cards come alive.
-const answer = tales.crow.accepts.idea[0];
-$("try").replaceChildren(...[tales.crow.accepts.stones[0], answer].map((word) => {
-  const button = make("button", word === answer ? "good" : "", ...withSound(word));
-  button.onclick = async () => {
-    await wakeSound();
-    if (word !== answer) return button.classList.remove("no"), void button.offsetWidth, button.classList.add("no"), sound.wrong();
-    solvedAt = (performance.now() - lostTime) / 1000;
-    document.body.classList.add("solved");
-    sound.gold(), sound.whistle(0.8);
-    cheerUntil = track.now + 2.2;
-  };
-  return button;
-}));
 
 // Everyone on the train watches your pointer.
 function gaze() {

@@ -21,41 +21,24 @@ button:disabled { opacity: 0.6; }
 .board h1 { font: 400 clamp(36px, 3.9vw, 54px)/1 var(--big); color: var(--gold); }
 .idea { margin-top: 12px; font-weight: 500; font-size: 23px; line-height: 1.25; }
 .idea em { display: inline-block; font-style: normal; font-weight: 700; }
-/* a small warning in the corner */
-#ufo { position: absolute; top: 13px; right: 24px; display: grid; justify-items: center; color: #cdbfa8; font-size: 13.5px; font-weight: 600; line-height: 1.15; text-align: center; white-space: nowrap; }
-#ufo i { font-style: normal; }
-#ufo canvas { width: 58px; height: 41px; }
-#languages { display: flex; justify-content: space-between; margin: 22px -7px 30px; }
+#languages { display: flex; justify-content: space-between; margin: 20px -7px 18px; }
 #languages a { padding: 3px 7px; border-radius: 99px; color: #cdbfa8; font-size: 15px; line-height: 1.45; text-decoration: none; }
 #languages a:hover { color: var(--cream); background: #3a2e24; }
 #languages a:focus-visible, footer a:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
 #languages .chosen, #languages .chosen:hover { background: var(--gold); color: var(--ink); font-weight: 700; }
-.board ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 0 22px; padding: 0; list-style: none; }
-.board li { position: relative; display: flex; flex-direction: column; padding: 12px 12px 10px; border-radius: 12px; background: #f3e3bb; color: var(--ink); text-align: center; }
-.board li canvas { display: block; width: 100%; aspect-ratio: 200 / 140; margin-bottom: 8px; }
-.board li em { font-style: normal; }
-/* Malayalam is the longest name, and it has to fit on one line too, or on two on a phone */
-.board li b { margin-inline: -6px; font-size: 16px; line-height: 1.2; text-wrap: balance; }
-#try { display: grid; grid-template-rows: 1fr 1fr; gap: 11px; width: 100%; aspect-ratio: 200 / 140; margin-bottom: 8px; padding: 3px 4px 6px; }
-#try button { min-height: 0; padding: 0 6px; border: 3px solid var(--ink); border-radius: 10px; background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 #93660a; font: 400 22px/1.15 var(--big); }
-#try button .sound { display: block; margin-top: -1px; }
-#try .good { animation: beckon 1.8s infinite; }
-#try .no { background: #d9cdb4; animation: no 0.3s; }
-.solved #try .good { background: #8fd6a4; box-shadow: 0 4px 0 var(--green); animation: none; }
-.solved #try button:not(.good) { opacity: 0.35; }
-@keyframes beckon { 0%, 60%, 100% { transform: none; } 70% { transform: scale(1.05) rotate(-1.5deg); } 80% { transform: scale(1.05) rotate(1.5deg); } }
-body:not(.solved) .try { box-shadow: 0 0 0 4px var(--gold); }
-body:not(.solved) .try::after { content: "Try it"; position: absolute; left: 50%; top: -15px; translate: -50% 0; padding: 1px 14px; border-radius: 20px; background: var(--red); color: var(--cream); font-weight: 700; font-size: 15px; white-space: nowrap; }
 .sound { font: 600 0.62em/1.1 "Baloo 2", system-ui, sans-serif; opacity: 0.85; }
+/* the silent film that shows the whole game */
+#film { margin: 0 0 22px; border: 4px solid #f3e3bb; border-radius: 14px; overflow: hidden; background: #f3e3bb; color: var(--ink); }
+#film canvas { display: block; width: 100%; height: clamp(168px, calc(100vh - 530px), 250px); border-radius: 9px 9px 0 0; }
+.challenged #film canvas { height: clamp(150px, calc(100vh - 615px), 250px); }
+#film figcaption { padding: 6px 12px 3px; font-size: 20px; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
 #talk, .taps #tap { flex: 1; min-height: 66px; font-size: 29px; }
-.solved #talk, .solved.taps #tap { animation: ready 0.9s 3; }
+.shown #talk, .shown.taps #tap { animation: ready 0.9s 3; }
 @keyframes ready { 50% { box-shadow: 0 5px 0 #74160d, 0 0 0 9px rgba(255, 198, 41, 0.55); } }
 body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-size: 18px; }
 .board footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-top: 20px; font-size: 16px; }
 .board footer a { color: #cdbfa8; text-underline-offset: 3px; }
 .board footer a:hover { color: var(--cream); }
-/* longer words need smaller letters */
-:is(:lang(ta), :lang(ml), :lang(te), :lang(kn)) #try button { font-size: 19px; }
 #trouble { margin-bottom: 14px; padding: 8px 14px; border-radius: 8px; background: #5d1a13; font-size: 16px; }
 /* a friend sent you this ride */
 #rival { display: flex; align-items: center; gap: 18px; margin: 16px 0 30px; padding: 7px 20px 5px; border-radius: 12px; background: var(--gold); color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1.2; }
@@ -224,20 +207,13 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
   .board { margin-top: 22px; padding: 16px 14px 14px; right: 16px; }
   .board h1 { font-size: 33px; }
   .idea { margin-top: 8px; font-size: 18px; }
-  #ufo { top: 52px; right: 12px; font-size: 11.5px; }
-  #ufo i { display: none; }
-  #ufo canvas { width: 38px; height: 27px; }
-  #languages { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; margin: 13px -5px 24px; gap: 5px 0; }
+  #languages { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; margin: 12px -5px 14px; gap: 5px 0; }
   #languages a { padding: 2px 5px; font-size: 13.5px; text-align: center; }
-  .board ol { gap: 9px; margin-bottom: 16px; }
-  .board li { padding: 8px 6px 7px; }
-  .board li b { margin-inline: 0; font-size: min(3.25vw, 14px); }
-  .board .try b { margin-inline: -5px; }
-  .idea em, .try em { display: block; }
-  .board li canvas { aspect-ratio: auto; height: 82px; object-fit: contain; }
-  #try { aspect-ratio: auto; height: 82px; gap: 8px; padding: 6px 1px 4px; }
-  body:not(.solved) .try::after { font-size: 13px; top: -14px; padding-inline: 11px; }
-  #try button { padding: 0; border-width: 2px; font-size: 16px; }
+  .idea em { display: block; }
+  #film { margin-bottom: 16px; }
+  #film canvas { height: clamp(134px, calc(100vh - 575px), 230px); }
+  .challenged #film canvas { height: clamp(140px, calc(100vh - 640px), 230px); }
+  #film figcaption { padding: 4px 8px 2px; font-size: 18px; line-height: 1.2; }
   body:not(.taps) .board .buttons { flex-direction: column; align-items: stretch; }
   body:not(.taps) .board .buttons button { flex: none; min-height: 54px; }
   .board #talk { font-size: 24px; }
@@ -259,7 +235,6 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
   #banner { top: 204px; font-size: 25px; }
   #banner small { font-size: 15px; }
   #announcer { font-size: 21px; top: 108px; }
-  :is(:lang(ta), :lang(ml), :lang(te), :lang(kn)) #try button { font-size: 14px; }
   #ear { min-width: 280px; font-size: 20px; bottom: 16px; }
   #ear[data-turn="tap"] { padding: 10px 26px; }
   #ear[data-turn="speak"] { font-size: 24px; }
@@ -284,15 +259,21 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
   :is(:lang(ta), :lang(ml), :lang(te), :lang(kn)) #ticket td:is(:nth-child(2), :nth-child(3)) { font-size: min(3.85vw, 15px); }
   :is(:lang(ta), :lang(ml), :lang(te), :lang(kn)) #ticket td .sound { margin: 0 2px; font-size: 12px; }
 }
-/* small phones */
+/* small phones: the two buttons share a row */
 @media (max-width: 720px) and (max-height: 700px) {
   .board h1 { font-size: 28px; }
+  body:not(.taps) .board .buttons { flex-direction: row; gap: 9px; }
+  body:not(.taps) .board #talk { flex: 1.7; padding-inline: 8px; font-size: 20px; }
+  body:not(.taps) .board #tap { flex: 1; padding-inline: 6px; font-size: 16px; }
+  .board #talk small { font-size: 14px; }
 }
-@media (max-width: 380px) { #ufo span { display: none; } }
-/* small laptops: the ship goes beside its warning, above the question */
-@media (min-width: 721px) and (max-width: 1300px), (min-width: 721px) and (max-height: 760px) {
-  #ufo { top: 16px; grid-auto-flow: column; align-items: center; gap: 6px; text-align: left; }
-  #ufo canvas { width: 48px; height: 34px; }
+@media (max-width: 720px) and (max-height: 600px) {
+  .board { margin-top: 12px; padding-block: 10px; }
+  #languages { margin-block: 7px 9px; }
+  #film { margin-bottom: 11px; }
+  #film canvas, .challenged #film canvas { height: 118px; }
+  .board footer { margin-top: 11px; gap: 7px; font-size: 13px; }
+  .board .thanks { font-size: 13px; }
 }
 /* short laptop screens */
 @media (max-height: 760px) {
@@ -305,13 +286,10 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
   .board { margin-top: 28px; padding: 18px 30px 16px; width: 630px; }
   .board h1 { font-size: 40px; }
   .idea { margin-top: 8px; font-size: 20px; }
-  #languages { margin-block: 14px 25px; }
+  #languages { margin-block: 12px 14px; }
+  #film { margin-bottom: 15px; }
+  #film figcaption { padding-top: 4px; font-size: 19px; }
   #languages a { padding-inline: 6px; font-size: 14px; }
-  .board ol { margin-bottom: 16px; }
-  .board li { padding-block: 9px 7px; }
-  .board li b { font-size: 15px; }
-  .board li canvas, #try { width: 88%; margin-inline: auto; }
-  #try button { font-size: 20px; }
   .board .buttons button { min-height: 56px; }
   .board footer { margin-top: 14px; }
 }
