@@ -345,7 +345,7 @@ function offerTaps() {
     if (next.own.includes(word)) return right({ id: next.id, own: word }), true;
     const [means] = Object.entries(game.story.accepts).find(([, own]) => own.includes(word));
     ear.wrong(word, `means “${means}”`, `Not “${next.english}”. Tap another one!`);
-    sound.wrong();
+    sound.wrong(), track.think();
     return false;
   });
 }
@@ -365,8 +365,8 @@ function hear(news) {
   if (scene !== "ask" || !track.cracks.length) return;
   if (news.type === "heard") return ear.heard(news.text);
   if (track.now < game.asking + 1) return;
-  if (news.type === "english") ear.wrong(news.text, "is English", `Say it in ${ENGLISH}!`), sound.wrong();
-  if (news.type === "wrong") ear.wrong(news.text, "", "Not that. Try again!"), sound.wrong();
+  if (news.type === "english") ear.wrong(news.text, "is English", `Say it in ${ENGLISH}!`), sound.wrong(), track.think();
+  if (news.type === "wrong") ear.wrong(news.text, "", "Not that. Try again!"), sound.wrong(), track.think();
 }
 
 // What the wrong word means. If you were quicker than Dadi, it waits until she has finished.
@@ -377,7 +377,7 @@ async function lesson({ own, means, by }) {
   if (game !== mine || track.cracks[0] !== open || mine.heard !== heard) return;
   ear.wrong(own, `(${spelled(own, code)}) means “${means}”`, `Not “${open.english}”. Try again!`);
   if (by) ear.by("Sarvam 105B", "knows this word");
-  sound.wrong();
+  sound.wrong(), track.think();
 }
 
 function right({ id, own, by }) {

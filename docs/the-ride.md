@@ -13,7 +13,7 @@ What happens from the first platform to the ticket, and why the rules are the wa
 
 There is a word to win back in almost every line. On your next ride Dadi tells the old stories you have heard least. If she cannot think of a new one within ten seconds, she tells another old one, so the train always gets home.
 
-If you are late, someone from the family leaves by parachute. If nobody falls off before a stop, someone who did comes back. At the last stop, everybody does.
+Your first wrong word at each question stops the train for two and a half seconds, so you can read what it means and try again. If you are late, someone from the family leaves by parachute. If nobody falls off before a stop, someone who did comes back. At the last stop, everybody does.
 
 You can play in हिंदी, বাংলা, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, தமிழ், తెలుగు, ಕನ್ನಡ and മലയാളം. There are new stories without end in all of them. Hindi also has five old ones, and the other nine have three so far, each with its own grandmother, from Thakuma to Muthashi.
 

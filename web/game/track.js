@@ -9,6 +9,8 @@ const CRUISE = 250; // its speed at that distance, in units a second
 const RUNWAY = 330; // it keeps this far from a crack until the clock starts
 const HANG = 0.8; // when time is up the engine hangs over the edge, because your last word is still on its way to us
 const PATIENCE = 3; // and if you are still saying it, the engine waits for you, but not for longer than this
+const THINK = 2.5; // after your first wrong word the train stops for so long, so that you can read what it means and try again
+const GENTLE = 90; // after somebody fell off, the train starts again at this speed
 
 class Plank {
   constructor(now) {
@@ -36,6 +38,8 @@ export class Track {
     this.travelled = 0;
     this.cracks = []; // open cracks, the nearest first
     this.spoke = -Infinity; // when we last heard your voice
+    this.stops = -Infinity; // until when the train waits after a wrong word
+    this.fell = -Infinity; // when somebody last fell off
     this.coaches = [...FAMILY];
     this.stretches = [{ from: 0, to: Infinity }]; // of bridge, between platforms
     this.station = null; // where the next platform begins, once it is in sight
@@ -118,6 +122,13 @@ export class Track {
   start(crack, time) {
     Object.assign(crack, { since: this.now, time });
   }
+  // A wrong word stops the train and its clock for a moment, but only once for each question.
+  think() {
+    const { crack } = this;
+    if (!crack || crack.since === null || crack.thought) return;
+    crack.thought = true;
+    this.stops = this.now + THINK;
+  }
   mend({ id, own }) {
     const plank = this.find(id), crack = this.cracks.find((c) => c.id === id);
     if (!plank || plank.state === "lost") return null;
@@ -126,6 +137,7 @@ export class Track {
     this.write(plank, own);
     this.lay();
     this.cracks = this.cracks.filter((c) => c !== crack);
+    this.stops = -Infinity;
     return plank;
   }
 
@@ -151,15 +163,17 @@ export class Track {
   // ---------- time ----------
 
   // Moves everything on by dt seconds and returns what happened.
-  // While `paused`, someone is floating away and no clock runs.
-  step(dt, paused = false) {
+  // While someone is falling, and while you think about a wrong word, no clock runs.
+  step(dt, falling = false) {
     this.now += dt;
+    const paused = falling || this.now < this.stops;
     const slide = 1 - Math.exp(-dt * 10);
     for (const plank of this.planks) plank.x += (plank.home - plank.x) * slide;
     if (paused) for (const c of this.cracks) if (c.since !== null) c.since += dt;
 
     const { crack } = this, happened = [];
     let wanted = Math.min(1000, (Math.max(0, this.head - this.front - 60) / LEAD) * CRUISE), limit = Infinity;
+    if (!crack) wanted = Math.min(wanted, GENTLE + 45 * (this.now - this.fell));
     if (this.station !== null) {
       limit = this.station + this.length * 0.75;
       wanted = Math.min(520, (limit - this.front) * 1.1);
@@ -186,6 +200,7 @@ export class Track {
 
   // The last passenger falls off. Dadi stays, because someone has to finish the story.
   lose(about) {
+    this.fell = this.now;
     if (this.coaches.length === 1) return { type: "over", ...about };
     return { type: "lost", ...about, who: this.coaches.pop(), tail: this.front - this.length - COACH / 2 };
   }

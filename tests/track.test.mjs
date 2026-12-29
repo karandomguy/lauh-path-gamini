@@ -85,6 +85,47 @@ test("a word found alone turns gold, with a hint silver, and nobody is lost", ()
   }
 });
 
+test("after a wrong word the train waits a moment, but only once for each question", () => {
+  const broken = () => {
+    const t = track();
+    say(t, "एक बार की बात है एक कौए को water चाहिए था");
+    const crack = t.break({ id: 0, piece: 0, at: 8, english: "water" });
+    run(t, 15);
+    t.start(crack, 6);
+    return [t, crack];
+  };
+  const [t, crack] = broken();
+  run(t, 3);
+  const left = t.left(crack);
+  t.think();
+  run(t, 0.6);
+  const front = t.front;
+  run(t, 1.8);
+  assert.ok(Math.abs(t.left(crack) - left) < 0.01, "its clock stands still");
+  assert.ok(t.front - front < 3, "and so does the train");
+  run(t, 0.2);
+  t.think();
+  run(t, 1.5);
+  assert.ok(t.left(crack) < left - 0.2, "a second wrong word buys no more time");
+  assert.equal(run(t, 6).filter(({ type }) => type === "lost").length, 1);
+  // The right word lets it go at once
+  const [other, open] = broken();
+  other.think();
+  other.mend({ id: open.id, own: "पानी" });
+  run(other, 0.5);
+  assert.ok(other.speed > 60);
+});
+
+test("when somebody fell off, the train starts again gently", () => {
+  const t = track();
+  say(t, "एक बार की बात है एक कौए को water चाहिए था और वह बहुत दूर तक उड़ता रहा पर उसे कहीं कुछ भी नहीं मिला और वह बहुत थक गया");
+  t.start(t.break({ id: 0, piece: 0, at: 8, english: "water" }), 3);
+  while (!t.step(STEP).length);
+  let fastest = 0;
+  for (let i = 0; i < 90; i++) t.step(STEP), (fastest = Math.max(fastest, t.speed));
+  assert.ok(fastest < 160, `it ran at ${Math.round(fastest)}`);
+});
+
 test("two cracks are met one after the other, and the second clock rests while someone falls", () => {
   const t = track();
   say(t, "ठंडे pond में रात भर खड़े रहो और prize पाओ");
