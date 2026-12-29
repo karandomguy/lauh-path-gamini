@@ -1,4 +1,4 @@
-// The silent film on the title board. It plays the whole game in fourteen seconds, so nobody has to guess:
+// The silent film on the title board. It says what the game is about, and then it plays it in fourteen seconds, so nobody has to guess:
 // Dadi says a word in English, the track breaks, you say it in your language, and then the aliens come.
 import { drawShip } from "./aliens.js";
 import { INK, box, clamp, line, mix, oval, shape } from "./pen.js";
@@ -10,6 +10,7 @@ import { coach, engine } from "./train.js";
 import { COACH, ENGINE } from "./track.js";
 
 const LONG = 14.2; // seconds
+const CARD = 4.2; // before that, a card says what it is all about
 const SLIPS = 1.1, CRACKS = 1.4, SPEAKS = 3, FLIES = 3.7, FIXED = 4.2; // the word
 const COMES = 6.5, CRIES = 6.9, TAKES = 7.6, OPENS = 8.4, FREES = [10, 11.6], LEAVES = 13; // the aliens
 const GAP = 16; // from the nose of the train to the broken plank, when it is mended
@@ -28,10 +29,11 @@ const RIDERS = [{ who: "mummy", english: "water", own: own("water") }, { who: "c
 const speed = (s) => (s < CRACKS ? 52 : s < FIXED ? mix(52, 7, clamp((s - CRACKS) / 0.7)) : s < COMES ? mix(7, 135, clamp((s - FIXED) / 0.9)) : mix(135, 62, clamp((s - COMES) / 0.8)));
 const road = [0];
 for (let i = 1; i <= LONG * 60 + 1; i++) road.push(road[i - 1] + speed(i / 60) / 60);
-const come = (s) => road[Math.min(road.length - 1, Math.round(s * 60))];
+const come = (s) => (s < 0 ? s * 52 : road[Math.min(road.length - 1, Math.round(s * 60))]);
 
 // What the line under the film says, and from when
 export const captions = (taps) => [
+  [-CARD, `${taps ? "Find" : "Say"} those words in ${text.english} and get everyone home!`],
   [0, `${text.called.dadi} slips into English, and the track breaks!`],
   [SPEAKS - 0.3, taps ? `You find the ${text.english} word, and it's fixed.` : `You say it in ${text.english}, and it's fixed.`],
   [COMES - 0.1, "Aliens can show up any time and take the family."],
@@ -64,9 +66,9 @@ export class Show {
     const { canvas } = this, wide = canvas.clientWidth, tall = canvas.clientHeight, sharp = Math.min(2, devicePixelRatio || 1);
     if (!wide) return;
     this.from ??= t;
-    const played = t - this.from, s = still ? FLIES - 0.1 : played % LONG, dt = Math.min(0.05, t - this.before);
+    const played = t - this.from, s = still ? FLIES - 0.1 : (played % (CARD + LONG)) - CARD, dt = Math.min(0.05, t - this.before);
     this.before = t;
-    this.rounds = Math.floor(played / LONG);
+    this.rounds = Math.floor(played / (CARD + LONG));
     const [, words] = captions(taps).findLast(([since]) => s >= since);
     if (this.caption.textContent !== words) this.caption.textContent = words;
 
@@ -135,10 +137,46 @@ export class Show {
       c.fillText("+300", middle, deck - 30 - a * 24);
       c.globalAlpha = 1;
     }
-    this.you(c, you, s, t, narrow);
+    if (s > -0.3) this.you(c, you, s, t, narrow);
+    if (s < 0) this.card(c, w, h, s, t, narrow);
 
-    const dark = still ? 0 : Math.max(1 - clamp(s / 0.3), clamp((s - LONG + 0.35) / 0.35));
+    const dark = still ? 0 : Math.max(1 - clamp((s + CARD) / 0.3), clamp((s - LONG + 0.35) / 0.35));
     if (dark) (c.fillStyle = `rgba(32, 25, 19, ${dark})`), c.fillRect(0, 0, w, h);
+  }
+
+  // Dadi, large, next to one sentence about the game
+  card(c, w, h, s, t, narrow) {
+    const there = clamp(-s / 0.3), age = s + CARD, size = narrow ? 24 : 30, face = narrow ? 0.62 : 0.86;
+    const lines = [[[`${text.called.dadi} tells a story in ${text.english},`, INK]], [["but", INK], ["English", RED], ["keeps slipping in.", INK]]];
+    c.save();
+    c.globalAlpha = there;
+    c.fillStyle = "rgba(24, 40, 54, 0.62)";
+    c.fillRect(0, 0, w, h);
+    c.font = font(size);
+    const space = c.measureText(" ").width, wides = lines.map((line) => line.reduce((sum, [word]) => sum + c.measureText(word).width, space * (line.length - 1)));
+    const wide = Math.max(...wides) + size * 1.5, tall = size * 3.3, room = narrow ? 0 : 128, x = w / 2 + room / 2, y = narrow ? h * 0.62 : h * 0.47;
+    const grown = pop(age - 0.15) * Math.min(1, (w - 24) / wide);
+    c.save();
+    c.translate(narrow ? w / 2 : x - wide / 2 - 78, narrow ? y - tall / 2 - 62 : y + 22);
+    c.scale(face, face);
+    this.host ??= new Person("dadi");
+    this.host.mood = "tell";
+    this.host.step(1 / 60);
+    this.host.draw(c, t, 0.8);
+    c.restore();
+    c.translate(x, y);
+    c.scale(grown, grown);
+    if (!narrow) shape(c, `M${-wide / 2 + 3},-12 L${-wide / 2 - 20},6 L${-wide / 2 + 3},14Z`, PAPER, 3.6);
+    else shape(c, `M-12,${-tall / 2 + 3} L4,${-tall / 2 - 16} L14,${-tall / 2 + 3}Z`, PAPER, 3.6);
+    box(c, -wide / 2, -tall / 2, wide, tall, size * 0.6, PAPER, 3.6);
+    c.fillStyle = PAPER;
+    narrow ? c.fillRect(-10, -tall / 2 - 1, 22, 6) : c.fillRect(-wide / 2 - 1, -9, 6, 20);
+    c.textAlign = "left";
+    for (const [i, line] of lines.entries()) {
+      let at = -wides[i] / 2;
+      for (const [word, ink] of line) (c.fillStyle = ink), c.fillText(word, at, (i - 0.5) * size * 1.35 + size * 0.34), (at += c.measureText(word).width + space);
+    }
+    c.restore();
   }
 
   track(c, w, h, deck, gap, far, s, t) {
