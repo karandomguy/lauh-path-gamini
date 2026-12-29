@@ -813,6 +813,8 @@ function frame(now) {
   else if (game) sneak(world.c, world, track.now - game.sneak, t);
   chat(world.c, world, track);
   if (scene === "title") {
+    const board = $("title");
+    board.classList.toggle("long", board.offsetTop + board.scrollHeight + 14 > innerHeight);
     film.draw(t, onlyTaps(), lessMotion.matches);
     if (film.rounds) document.body.classList.add("shown"); // you have seen it all, so now the button calls you
     gaze();

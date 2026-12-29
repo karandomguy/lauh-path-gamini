@@ -1,4 +1,6 @@
-:root { --cream: #fff8e6; --ink: #2c1412; --red: #c9301f; --brass: #e8b03a; --night: #201913; --gold: #ffc629; --green: #1d6b45; --big: "Yatra One", serif; }
+:root { --cream: #fff8e6; --ink: #2c1412; --red: #c9301f; --brass: #e8b03a; --night: #201913; --gold: #ffc629; --green: #1d6b45; --big: "Yatra One", serif; --tall: 100vh; }
+/* On phones 100vh also counts what is behind the bars of the browser. This is only what you see. */
+@supports (height: 100svh) { :root { --tall: 100svh; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #6d9fae; color: var(--ink); font: 500 18px/1.35 "Baloo 2", system-ui, sans-serif; }
 [hidden], .taps .by-voice, body:not(.taps) .by-tap { display: none !important; }
@@ -17,6 +19,8 @@ button:disabled { opacity: 0.6; }
 .board::before, .board::after { content: ""; position: absolute; top: -56px; width: 7px; height: 52px; background: repeating-linear-gradient(#57402b 0 8px, #8b6a48 8px 14px); }
 .board::before { left: 60px; }
 .board::after { right: 60px; }
+/* If a screen is still too small for the board, you can scroll it. */
+.board.long { bottom: 8px; overflow-y: auto; overscroll-behavior: contain; animation: none; }
 @keyframes hang { 50% { transform: rotate(0.4deg); } }
 .board h1 { font: 400 clamp(36px, 3.9vw, 54px)/1 var(--big); color: var(--gold); }
 .idea { margin-top: 12px; font-weight: 500; font-size: 23px; line-height: 1.25; }
@@ -29,8 +33,8 @@ button:disabled { opacity: 0.6; }
 .sound { font: 600 0.62em/1.1 "Baloo 2", system-ui, sans-serif; opacity: 0.85; }
 /* the silent film that shows the whole game */
 #film { margin: 0 0 22px; border: 4px solid #f3e3bb; border-radius: 14px; overflow: hidden; background: #f3e3bb; color: var(--ink); }
-#film canvas { display: block; width: 100%; height: clamp(168px, calc(100vh - 530px), 250px); border-radius: 9px 9px 0 0; }
-.challenged #film canvas { height: clamp(150px, calc(100vh - 615px), 250px); }
+#film canvas { display: block; width: 100%; height: clamp(168px, calc(var(--tall) - 530px), 250px); border-radius: 9px 9px 0 0; }
+.challenged #film canvas { height: clamp(150px, calc(var(--tall) - 615px), 250px); }
 #film figcaption { padding: 6px 12px 3px; font-size: 20px; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
 #talk, .taps #tap { flex: 1; min-height: 66px; font-size: 29px; }
 .shown #talk, .shown.taps #tap { animation: ready 0.9s 3; }
@@ -134,7 +138,7 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
 @keyframes rise { from { transform: translateY(-40px); opacity: 0; } }
 
 /* a stiff card ticket */
-#ticket { position: fixed; right: clamp(12px, 5vw, 90px); top: 50%; translate: 0 -50%; width: min(530px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 20px 30px 26px; background: radial-gradient(circle at 100% 50%, transparent 17px, #f6e6bd 18px); border-radius: 12px; filter: drop-shadow(0 20px 34px rgba(10, 6, 30, 0.6)); animation: print 0.7s cubic-bezier(0.2, 1.3, 0.4, 1); }
+#ticket { position: fixed; right: clamp(12px, 5vw, 90px); top: 50%; translate: 0 -50%; width: min(530px, calc(100vw - 24px)); max-height: calc(var(--tall) - 24px); overflow: auto; padding: 20px 30px 26px; background: radial-gradient(circle at 100% 50%, transparent 17px, #f6e6bd 18px); border-radius: 12px; filter: drop-shadow(0 20px 34px rgba(10, 6, 30, 0.6)); animation: print 0.7s cubic-bezier(0.2, 1.3, 0.4, 1); }
 @keyframes print { from { transform: translateY(70vh) rotate(5deg); } }
 #ticket header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 3px dashed #a98d58; padding-bottom: 6px; font-weight: 700; }
 #ticket header b { font: 400 25px var(--big); color: var(--red); }
@@ -211,8 +215,8 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
   #languages a { padding: 2px 5px; font-size: 13.5px; text-align: center; }
   .idea em { display: block; }
   #film { margin-bottom: 16px; }
-  #film canvas { height: clamp(134px, calc(100vh - 575px), 230px); }
-  .challenged #film canvas { height: clamp(140px, calc(100vh - 640px), 230px); }
+  #film canvas { height: clamp(134px, calc(var(--tall) - 554px), 230px); }
+  .challenged #film canvas { height: clamp(140px, calc(var(--tall) - 640px), 230px); }
   #film figcaption { padding: 4px 8px 2px; font-size: 18px; line-height: 1.2; }
   body:not(.taps) .board .buttons { flex-direction: column; align-items: stretch; }
   body:not(.taps) .board .buttons button { flex: none; min-height: 54px; }
@@ -261,11 +265,15 @@ body:not(.taps) #tap { background: #4a3a2c; box-shadow: 0 5px 0 #17100b; font-si
 }
 /* small phones: the two buttons share a row */
 @media (max-width: 720px) and (max-height: 700px) {
+  .board { margin-top: 16px; }
   .board h1 { font-size: 28px; }
-  body:not(.taps) .board .buttons { flex-direction: row; gap: 9px; }
-  body:not(.taps) .board #talk { flex: 1.7; padding-inline: 8px; font-size: 20px; }
-  body:not(.taps) .board #tap { flex: 1; padding-inline: 6px; font-size: 16px; }
-  .board #talk small { font-size: 14px; }
+  #film canvas { height: clamp(134px, calc(var(--tall) - 478px), 230px); }
+  .challenged #film canvas { height: clamp(112px, calc(var(--tall) - 545px), 230px); }
+  #rival { margin: 9px 0 14px; }
+  body:not(.taps) .board .buttons { flex-flow: row nowrap; gap: 9px; }
+  body:not(.taps) .board #talk { flex: 1 1 0; padding-inline: 6px; font-size: min(19px, 4.9vw); }
+  body:not(.taps) .board #tap { flex: 0 0 94px; padding-inline: 6px; font-size: 15px; }
+  .board #talk small { font-size: min(13px, 3.4vw); }
 }
 @media (max-width: 720px) and (max-height: 600px) {
   .board { margin-top: 12px; padding-block: 10px; }
