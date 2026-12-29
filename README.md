@@ -14,7 +14,7 @@ A voice game in 10 Indian languages. Dadi tells you her old stories, and every E
 
 ## Try it in 30 seconds
 
-1. Open the game in Chrome **in your language**, press **Play with your voice** and allow the microphone. There is nothing to install and no account.
+1. Open the game in Chrome **in your language**. A silent film of 14 seconds on the first page shows how it works. Press **Play with your voice** and allow the microphone. There is nothing to install and no account.
 2. Dadi says “water” in the middle of her sentence. Say your own word for it, and the track is mended.
 3. At the next word, say something wrong on purpose, such as your word for “tree”. The game tells you what your word does mean.
 

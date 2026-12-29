@@ -17,9 +17,9 @@ If you are late, someone from the family leaves by parachute. If nobody falls of
 
 You can play in हिंदी, বাংলা, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, தமிழ், తెలుగు, ಕನ್ನಡ and മലയാളം. There are new stories without end in all of them. Hindi also has five old ones, and the other nine have three so far, each with its own grandmother, from Thakuma to Muthashi.
 
-| The whole game on one board, and you can try it there | Too late | Home |
+| A silent film shows the whole game before you play | Too late | Home |
 | --- | --- | --- |
-| ![The title shows the game in three pictures, and the second one can be played](title.jpg) | ![Sharma ji floats down under a parachute](lost.jpg) | ![Fireworks, and a ticket with the words you met, here in Tamil](home.jpg) |
+| ![On the title board, Dadi said forest and the track broke. A mouth marked You says jangal to fix it](title.jpg) | ![Sharma ji floats down under a parachute](lost.jpg) | ![Fireworks, and a ticket with the words you met, here in Tamil](home.jpg) |
 
 ## It gets as hard as you are good
 
